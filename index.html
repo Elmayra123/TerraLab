@@ -1,0 +1,2188 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EkoBilim & Evren Akademisi | İnteraktif Oyun ve Simülasyon Portalı</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #070d19;
+            --card-bg: rgba(15, 23, 42, 0.85);
+            --accent-emerald: #10b981;
+            --accent-cyan: #06b6d4;
+            --accent-purple: #8b5cf6;
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.14) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(139, 92, 246, 0.16) 0px, transparent 50%),
+                radial-gradient(at 50% 100%, rgba(6, 182, 212, 0.12) 0px, transparent 50%);
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        .glass-panel {
+            background: var(--card-bg);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+        }
+        .btn-glow {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-glow:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.45);
+        }
+        .btn-glow:active:not(:disabled) {
+            transform: translateY(0);
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(2deg); }
+        }
+        .animate-float {
+            animation: float 4s ease-in-out infinite;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            70% { transform: scale(1.1); opacity: 0; }
+            100% { transform: scale(1.1); opacity: 0; }
+        }
+        .box-shake {
+            animation: shake 0.6s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-2px, 0, 0) rotate(-2deg); }
+            20%, 80% { transform: translate3d(4px, 0, 0) rotate(3deg); }
+            30%, 50%, 70% { transform: translate3d(-6px, 0, 0) rotate(-4deg); }
+            40%, 60% { transform: translate3d(6px, 0, 0) rotate(4deg); }
+        }
+        canvas {
+            touch-action: none;
+            user-select: none;
+        }
+        /* Özel Kaydırma Çubuğu */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #10b981;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-emerald-500 selection:text-white">
+
+    <!-- Bildirim Toast Alanı (alert() yerine) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+    <!-- Üst Navigasyon ve Kullanıcı Profili -->
+    <header class="sticky top-0 z-40 glass-panel border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Logo & Başlık -->
+            <div class="flex items-center gap-3">
+                <div id="header-avatar-preview" class="w-12 h-12 rounded-2xl bg-slate-800 border-2 border-emerald-400/60 overflow-hidden shadow-lg shadow-emerald-500/20 flex-shrink-0 cursor-pointer transition hover:scale-105" onclick="switchTab('avatars')" title="Avatarını Değiştir">
+                    <!-- Aktif SVG Avatar Buraya Gelir -->
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg sm:text-xl font-bold bg-gradient-to-r from-emerald-400 via-cyan-300 to-purple-400 bg-clip-text text-transparent">
+                            EkoBilim Akademisi
+                        </h1>
+                        <span class="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                            v2.6 Canlı
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400" id="active-avatar-name">Kozmik Kaşif #1</p>
+                </div>
+            </div>
+
+            <!-- Sağ Kontroller: Ses, Kutu Butonu, Puan -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="sound-toggle-btn" onclick="toggleSound()" class="p-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-300 transition" title="Ses Efektlerini Aç/Kapat">
+                    <span id="sound-icon">🔊</span>
+                </button>
+
+                <button onclick="switchTab('lootbox')" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-gradient-to-r from-amber-500/20 to-purple-500/20 hover:from-amber-500/30 hover:to-purple-500/30 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-semibold transition">
+                    <span>🎁</span>
+                    <span class="hidden md:inline">Sürpriz Kutu</span>
+                    <span class="px-1.5 py-0.5 rounded-md bg-amber-500/30 text-amber-300 text-xs font-bold">30 P</span>
+                </button>
+
+                <div class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-950/80 border border-emerald-500/40 shadow-inner">
+                    <span class="text-emerald-400 text-base">✦</span>
+                    <div>
+                        <span class="text-[10px] text-emerald-300/80 block leading-none">TOPLAM PUAN</span>
+                        <span id="user-points" class="text-base sm:text-lg font-extrabold text-white leading-tight">60</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Ana İçerik Alanı -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+        <!-- Saatlik Bilim & Doğa Bilgi Kartı -->
+        <section class="glass-panel rounded-3xl p-5 sm:p-6 border border-cyan-500/25 relative overflow-hidden">
+            <div class="absolute -right-12 -top-12 w-44 h-44 bg-cyan-500/10 rounded-full blur-2xl pointer-events-none"></div>
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="space-y-2 flex-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">
+                            <span>⏱️</span> SAATLİK DOĞA & BİLİM ANSİKLOPEDİSİ
+                        </span>
+                        <span id="hourly-fact-category" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-500/20 text-purple-300 border border-purple-400/30">
+                            Biyoloji & Üreme
+                        </span>
+                        <span id="hourly-timer-badge" class="text-xs text-slate-400 font-mono">
+                            Yenilenmeye: 40:00
+                        </span>
+                    </div>
+                    <h2 id="hourly-fact-title" class="text-lg sm:text-xl font-bold text-white">
+                        Denizatı ve Hermafrodit Canlılarda Üreme Stratejileri
+                    </h2>
+                    <p id="hourly-fact-text" class="text-sm sm:text-base text-slate-300 leading-relaxed">
+                        Yükleniyor...
+                    </p>
+                </div>
+                <div class="flex sm:flex-row lg:flex-col items-stretch sm:items-center justify-end gap-2 shrink-0">
+                    <button onclick="forceNextHourlyFact()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/80 text-xs sm:text-sm font-semibold text-cyan-300 flex items-center justify-center gap-2 transition active:scale-95">
+                        <span>🔄</span> Sonraki Saati Simüle Et
+                    </button>
+                    <span id="fact-counter-label" class="text-[11px] text-center text-slate-400">Bilgi #1 / 26</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sekme Navigasyonu -->
+        <nav class="flex flex-wrap gap-2 p-1.5 rounded-2xl bg-slate-900/90 border border-slate-800">
+            <button onclick="switchTab('games')" id="tab-btn-games" class="tab-btn flex-1 min-w-[140px] py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition bg-emerald-600 text-white shadow-lg shadow-emerald-600/25">
+                <span>🎮</span> Evrimleşen Oyunlar
+            </button>
+            <button onclick="switchTab('simulations')" id="tab-btn-simulations" class="tab-btn flex-1 min-w-[140px] py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition text-slate-400 hover:text-white hover:bg-slate-800/60">
+                <span>🔬</span> Simülasyonlar (+10 P)
+            </button>
+            <button onclick="switchTab('lootbox')" id="tab-btn-lootbox" class="tab-btn flex-1 min-w-[140px] py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition text-slate-400 hover:text-white hover:bg-slate-800/60">
+                <span>🎁</span> Sürpriz Kutular (30 P)
+            </button>
+            <button onclick="switchTab('avatars')" id="tab-btn-avatars" class="tab-btn flex-1 min-w-[140px] py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition text-slate-400 hover:text-white hover:bg-slate-800/60">
+                <span>🧑‍🚀</span> Avatarlar (<span id="unlocked-avatar-count">1</span>/150)
+            </button>
+        </nav>
+
+        <!-- ==================== SEKME 1: EVRİMLEŞEN OYUNLAR ==================== -->
+        <div id="tab-games" class="tab-content space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-2xl font-bold text-white">Dinamik Bilim & Çevre Oyunları</h2>
+                    <p class="text-sm text-slate-400">Bir oyunu tamamladığında puan kazanırsın ve o slot evrimleşerek yerine <span class="text-emerald-400 font-semibold">yepyeni ve daha gelişmiş bir oyun</span> açılır!</p>
+                </div>
+                <button onclick="resetChains('games')" class="self-start sm:self-auto text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
+                    ↺ Oyun Zincirlerini Sıfırla
+                </button>
+            </div>
+
+            <!-- 3 Oyun Zinciri Kartları -->
+            <div id="games-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- JS tarafından doldurulacak -->
+            </div>
+
+            <!-- Aktif Oyun Sahnesi (Modal / Geniş Arena) -->
+            <div id="active-game-arena" class="hidden glass-panel rounded-3xl p-4 sm:p-6 border-2 border-emerald-500/40 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+                    <div>
+                        <span id="arena-game-badge" class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300">Seviye 1</span>
+                        <h3 id="arena-game-title" class="text-xl sm:text-2xl font-bold text-white mt-1">Oyun Başlığı</h3>
+                        <p id="arena-game-desc" class="text-xs sm:text-sm text-slate-300">Oyun açıklaması</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-center">
+                            <span class="text-[10px] text-slate-400 block">HEDEF İLERLEME</span>
+                            <span id="arena-game-score" class="text-lg font-extrabold text-emerald-400">0 / 10</span>
+                        </div>
+                        <button onclick="closeGameArena()" class="px-4 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-sm font-bold transition">
+                            ✕ Kapat
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Dinamik Oyun İçeriği Konteyneri -->
+                <div id="arena-game-body" class="w-full">
+                    <!-- Canvas veya Etkileşimli Oyun Alanı Buraya Yüklenir -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== SEKME 2: SİMÜLASYONLAR (+10 PUAN) ==================== -->
+        <div id="tab-simulations" class="tab-content hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-2xl font-bold text-white">İnteraktif Bilim & Doğa Laboratuvarı</h2>
+                    <p class="text-sm text-slate-400">Her simülasyon görevini tamamladığında <span class="text-amber-400 font-bold">+10 Puan</span> kazanırsın ve yerine <span class="text-cyan-400 font-semibold">muazzam yeni bir simülasyon</span> gelir!</p>
+                </div>
+                <button onclick="resetChains('sims')" class="self-start sm:self-auto text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
+                    ↺ Simülasyon Zincirlerini Sıfırla
+                </button>
+            </div>
+
+            <!-- 3 Simülasyon Zinciri Kartları -->
+            <div id="sims-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- JS tarafından doldurulacak -->
+            </div>
+
+            <!-- Aktif Simülasyon Laboratuvarı -->
+            <div id="active-sim-arena" class="hidden glass-panel rounded-3xl p-4 sm:p-6 border-2 border-cyan-500/40 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+                    <div>
+                        <span id="arena-sim-badge" class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-300">Laboratuvar Aşama 1</span>
+                        <h3 id="arena-sim-title" class="text-xl sm:text-2xl font-bold text-white mt-1">Simülasyon Başlığı</h3>
+                        <p id="arena-sim-desc" class="text-xs sm:text-sm text-slate-300">Simülasyon açıklaması</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div id="arena-sim-mission-box" class="px-4 py-2 rounded-xl bg-amber-950/50 border border-amber-500/40">
+                            <span class="text-[10px] text-amber-300 uppercase font-bold block">TAMAMLAMA GÖREVİ (+10 PUAN)</span>
+                            <span id="arena-sim-mission" class="text-xs sm:text-sm font-semibold text-white">Görevi tamamla</span>
+                        </div>
+                        <button onclick="closeSimArena()" class="px-4 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-sm font-bold transition">
+                            ✕ Kapat
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Dinamik Simülasyon Konteyneri -->
+                <div id="arena-sim-body" class="w-full"></div>
+            </div>
+        </div>
+
+        <!-- ==================== SEKME 3: 30 PUANLIK SÜRPRİZ KUTULAR ==================== -->
+        <div id="tab-lootbox" class="tab-content hidden">
+            <div class="glass-panel rounded-3xl p-6 sm:p-10 text-center max-w-3xl mx-auto border border-purple-500/30 relative overflow-hidden">
+                <div class="absolute inset-0 bg-gradient-to-b from-purple-600/10 via-transparent to-emerald-600/10 pointer-events-none"></div>
+                
+                <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30 mb-3">
+                    KOZMİK & DOĞA KOLEKSİYONU • 150 EŞSİZ AVATAR
+                </span>
+                <h2 class="text-2xl sm:text-4xl font-extrabold text-white mb-2">Gizemli Bilim & Evren Kutusu</h2>
+                <p class="text-sm sm:text-base text-slate-300 max-w-xl mx-auto mb-8">
+                    Simülasyon ve oyunlardan kazandığın puanlarla <span class="text-amber-400 font-bold">30 Puan</span> karşılığında kutu aç! İçinden Uzay, Çevre veya Anime temalı 150 özel tasarım avatardan henüz sahip olmadığın biri çıkar.
+                </p>
+
+                <!-- Kutu Görseli & Açılış Sahnesi -->
+                <div class="my-6 flex flex-col items-center justify-center min-h-[240px]">
+                    <div id="lootbox-visual" onclick="openLootbox()" class="cursor-pointer group relative w-44 h-44 rounded-3xl bg-gradient-to-br from-indigo-600 via-purple-600 to-emerald-500 p-1 shadow-2xl shadow-purple-500/30 animate-float transition-transform hover:scale-105">
+                        <div class="w-full h-full rounded-[22px] bg-slate-950/90 flex flex-col items-center justify-center relative overflow-hidden">
+                            <div class="text-7xl group-hover:scale-110 transition-transform">🎁</div>
+                            <span class="mt-2 text-xs font-bold text-purple-300 tracking-wider">DOKUN & AÇ</span>
+                        </div>
+                    </div>
+
+                    <!-- Kazanılan Avatar Gösterim Kartı -->
+                    <div id="lootbox-reward-card" class="hidden flex-col items-center bg-slate-900/95 border-2 border-amber-400/70 rounded-3xl p-6 shadow-2xl shadow-amber-500/20 max-w-xs w-full animate-fade-in">
+                        <span id="reward-theme-badge" class="text-[11px] font-bold uppercase px-3 py-0.5 rounded-full bg-purple-500/20 text-purple-300 mb-3">Uzay Teması</span>
+                        <div id="reward-avatar-svg" class="w-32 h-32 rounded-2xl overflow-hidden border-2 border-white/20 shadow-lg mb-3"></div>
+                        <h3 id="reward-avatar-name" class="text-lg font-bold text-white">Avatar Adı</h3>
+                        <p id="reward-avatar-rarity" class="text-xs text-emerald-400 font-semibold mt-0.5">Yeni Koleksiyon Parçası!</p>
+                        <button onclick="equipRewardAvatar()" class="mt-4 w-full py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+                            ✓ Profil Avatarı Yap
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mt-4">
+                    <button id="open-box-btn" onclick="openLootbox()" class="btn-glow px-8 py-4 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-purple-600 text-white font-extrabold text-base sm:text-lg shadow-xl flex items-center gap-3">
+                        <span>🎁</span> Kutu Aç (30 Puan)
+                    </button>
+                </div>
+                <p id="lootbox-status-text" class="text-xs text-slate-400 mt-4">
+                    Koleksiyon Durumu: 1 / 150 Avatar Açıldı
+                </p>
+            </div>
+        </div>
+
+        <!-- ==================== SEKME 4: 150 AVATAR KOLEKSİYONU ==================== -->
+        <div id="tab-avatars" class="tab-content hidden space-y-6">
+            <div class="glass-panel rounded-3xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-white">150 Özel Tasarım Avatar Galerisi</h2>
+                    <p class="text-sm text-slate-400">Açtığın avatarların üzerine tıklayarak profil fotoğrafın yapabilirsin.</p>
+                </div>
+                <!-- Tema Filtreleri -->
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="filterAvatars('all')" id="filter-all" class="avatar-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white">
+                        Tümü (150)
+                    </button>
+                    <button onclick="filterAvatars('space')" id="filter-space" class="avatar-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">
+                        🚀 Uzay (50)
+                    </button>
+                    <button onclick="filterAvatars('eco')" id="filter-eco" class="avatar-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">
+                        🌿 Çevre (50)
+                    </button>
+                    <button onclick="filterAvatars('anime')" id="filter-anime" class="avatar-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">
+                        ✨ Anime (50)
+                    </button>
+                </div>
+            </div>
+
+            <!-- 150 Avatar Izgarası -->
+            <div id="avatars-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3 sm:gap-4">
+                <!-- JS ile 150 SVG Avatar oluşturulur -->
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+    /**
+     * ============================================================================
+     * EKOBİLİM & EVREN AKADEMİSİ - ÇEKİRDEK DURUM VE SES MOTORU
+     * ============================================================================
+     */
+    const STATE_KEY = 'ekobilim_portal_v1';
+
+    let appState = {
+        points: 60, // Başlangıçta 2 kutu açabilmesi için 60 puan hediye
+        soundEnabled: true,
+        selectedAvatarId: 1,
+        unlockedAvatars: [1],
+        factIndex: 0,
+        lastHourStamp: new Date().getHours(),
+        // Oyun Zincir İlerlemeleri (0 = 1. Oyun, 1 = 2. Evrimleşmiş Oyun, 2 = Ustalaşıldı - tekrar oynanabilir)
+        gameProgress: {
+            microplastic: 0,
+            carbon: 0,
+            biodiversity: 0
+        },
+        // Simülasyon Zincir İlerlemeleri (0 = 1. Simülasyon, 1 = 2. Gelişmiş Simülasyon)
+        simProgress: {
+            light: 0,
+            cell: 0,
+            climate: 0
+        }
+    };
+
+    // Kayıtlı durumu yükle
+    function loadState() {
+        try {
+            const saved = localStorage.getItem(STATE_KEY);
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                appState = { ...appState, ...parsed };
+            }
+        } catch (e) {
+            console.warn("Kayıt okunamadı:", e);
+        }
+    }
+
+    function saveState() {
+        try {
+            localStorage.setItem(STATE_KEY, JSON.stringify(appState));
+        } catch (e) {
+            console.warn("Kayıt yazılamadı:", e);
+        }
+        updateHeaderUI();
+    }
+
+    // Web Audio API ile Hafif Sentetik Ses Efektleri (Harici dosya gerekmez)
+    let audioCtx = null;
+    function playTone(freq, type = 'sine', duration = 0.15, vol = 0.08) {
+        if (!appState.soundEnabled) return;
+        try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        } catch (e) {}
+    }
+
+    function playSuccessSound() {
+        playTone(523.25, 'triangle', 0.12, 0.1);
+        setTimeout(() => playTone(659.25, 'triangle', 0.12, 0.1), 90);
+        setTimeout(() => playTone(783.99, 'triangle', 0.25, 0.12), 180);
+    }
+
+    function playBoxOpenSound() {
+        [330, 392, 493.88, 587.33, 783.99].forEach((f, idx) => {
+            setTimeout(() => playTone(f, 'sine', 0.18, 0.1), idx * 75);
+        });
+    }
+
+    function toggleSound() {
+        appState.soundEnabled = !appState.soundEnabled;
+        document.getElementById('sound-icon').textContent = appState.soundEnabled ? '🔊' : '🔇';
+        saveState();
+        showToast(appState.soundEnabled ? 'Ses efektleri açıldı' : 'Ses efektleri kapatıldı', 'info');
+    }
+
+    // Özel Toast Bildirim Sistemi
+    function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const colors = {
+            success: 'bg-emerald-950/95 border-emerald-500 text-emerald-100',
+            points: 'bg-amber-950/95 border-amber-400 text-amber-100',
+            info: 'bg-slate-900/95 border-cyan-500 text-cyan-100',
+            error: 'bg-rose-950/95 border-rose-500 text-rose-100'
+        };
+        el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-sm font-semibold flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+        const icons = { success: '✅', points: '✨', info: '💡', error: '⚠️' };
+        el.innerHTML = `<span class="text-lg">${icons[type] || '💡'}</span><span>${message}</span>`;
+        container.appendChild(el);
+        requestAnimationFrame(() => {
+            el.classList.remove('translate-y-2', 'opacity-0');
+        });
+        setTimeout(() => {
+            el.classList.add('opacity-0', 'translate-y-2');
+            setTimeout(() => el.remove(), 300);
+        }, 3400);
+    }
+
+    function addPoints(amount, reason) {
+        appState.points += amount;
+        saveState();
+        playSuccessSound();
+        showToast(`+${amount} Puan Kazandın! (${reason})`, 'points');
+    }
+
+    /**
+     * ============================================================================
+     * 1. SAATLİK DOĞA & BİLİM BİLGİ HAVUZU (HER SAAT BAŞI YENİLENİR)
+     * ============================================================================
+     */
+    const HOURLY_FACTS = [
+        {
+            category: "Biyoloji & Üreme",
+            title: "Denizatları ve Hermafrodit Canlılarda Üreme & Genetik Çeşitlilik",
+            text: "Bazı omurgasızlar ve balık türlerinde (hermafrodit canlılarda) hem erkek hem dişi üreme organları bulunur; kendi kendilerini döllediklerinde döllenme garantilense de kalıtsal çeşitlilik (varyasyon) oldukça düşük kalır. Denizatlarında ise erkek birey kuluçka kesesinde yavruları taşır ve eşeyli üreme sayesinde tür içi genetik çeşitlilik korunur."
+        },
+        {
+            category: "Mikroplastik & Okyanus",
+            title: "Görünmez Tehlike: Mikroplastikler Besin Zincirinde",
+            text: "Boyutu 5 milimetreden küçük olan mikroplastikler, kozmetik ürünlerden ve sentetik kıyafetlerin yıkanmasından okyanuslara karışır. Planktonlar tarafından yiyecek sanılarak tüketilen bu parçacıklar, besin piramidinin en üst basamağına kadar ulaşabilir."
+        },
+        {
+            category: "Hücre Bölünmesi (Mayoz)",
+            title: "Krossing-Over (Parça Değişimi) Mucizesi",
+            text: "Mayoz bölünmenin Profaz-I evresinde homolog kromozomlar birbirine sarılarak gen alışverişi (krossing-over) yapar. Bu olay sayesinde aynı anne ve babadan doğan kardeşler bile birbirinden farklı genetik özelliklere sahip olur."
+        },
+        {
+            category: "Işık Fiziği & Optik",
+            title: "Elmas Neden Bu Kadar Çok Parlar? (Tam İç Yansıma)",
+            text: "Elmasın kırılma indisi (2.42) çok yüksektir. İçine giren ışık ışınları kritik açıdan büyük bir açıyla yüzeye çarptığında dışarı çıkamaz ve içeride defalarca tam iç yansımaya uğrayarak göz kamaştırıcı bir parlaklık oluşturur."
+        },
+        {
+            category: "Karbon Ayak İzi & Ormanlar",
+            title: "Deniz Çayırları Yağmur Ormanlarından 35 Kat Hızlı Karbon Tutar",
+            text: "Okyanus tabanındaki deniz çayırları (Posidonia), kapladıkları alan küçük olmasına rağmen atmosferdeki karbondioksiti tropikal yağmur ormanlarından 35 kat daha hızlı emerek 'Mavi Karbon' depoları oluşturur."
+        },
+        {
+            category: "Biyoçeşitlilik & Kilit Taşı Türler",
+            title: "Su Samurları Olmazsa Deniz Yosunu Ormanları Yok Olur",
+            text: "Kilit taşı tür olan su samurları, deniz kestanelerini yiyerek popülasyonlarını dengeler. Su samurları azaldığında aşırı çoğalan deniz kestaneleri dev kelp (su yosunu) ormanlarını tüketerek yüzlerce türün yuvasını yok eder."
+        },
+        {
+            category: "Mitoz Bölünme & Yenilenme",
+            title: "Aksolotl ve Denizyıldızında Mitoz Gücü",
+            text: "Mitoz bölünme tek hücrelilerde üremeyi, çok hücrelilerde büyüme ve onarımı sağlar. Meksika semenderi Aksolotl, hızlı ve kontrollü mitoz bölünme yeteneği sayesinde kopan bacağını ve hatta omurgasının bir kısmını iz kalmadan yenileyebilir."
+        },
+        {
+            category: "Işık Birleşimleri & Renkler",
+            title: "Gözümüz Beyaz Işığı Nasıl Algılar?",
+            text: "Işıkta ana renkler Kırmızı, Yeşil ve Mavi (RGB)'dir. Bu üç renk ışığın eşit şiddette üst üste binmesi (toplamsal renk karışımı) insan gözündeki koni hücrelerini aynı anda uyararak saf Beyaz ışığı algılamamızı sağlar."
+        },
+        {
+            category: "Eşeysiz Üreme & Vejetatif",
+            title: "Dünyanın En Büyük Tek Canlısı: Pando Kavak Ormanı",
+            text: "ABD'deki Pando adlı titrek kavak kolonisi, 43 hektarlık alana yayılmış 47.000 ağaçtan oluşur ancak hepsi tek bir kök sisteminden vejetatif (eşeysiz) üremeyle oluşmuş genetik olarak birebir aynı klonlardır."
+        },
+        {
+            category: "İklim & Sera Etkisi",
+            title: "Albedo Etkisi: Buzullar Eridikçe Dünya Neden Daha Hızlı Isınır?",
+            text: "Beyaz kar ve buz örtüsü güneş ışınlarının %85'ini uzaya geri yansıtır (yüksek albedo). Buzullar eriyip yerini koyu renkli okyanus suyuna bıraktığında güneş enerjisi emilir ve küresel ısınma kartopu etkisiyle hızlanır."
+        },
+        {
+            category: "Optik & Gökkuşağı",
+            title: "Gökkuşağı Aslında Tam Bir Çemberdir",
+            text: "Güneş ışığı yağmur damlalarına girdiğinde kırılır, damlanın arka yüzeyinden yansır ve çıkarken tekrar kırılır (dispersiyon). Uçaktan bakıldığında gökkuşağının yarım yay değil, tam bir renk çemberi olduğu görülür."
+        },
+        {
+            category: "Biyoçeşitlilik & Tozlaşma",
+            title: "Tükettiğimiz Her 3 Lokmadan 1'i Arılara Borçlu",
+            text: "Yabani arılar, kelebekler ve yarasa gibi tozlayıcı canlılar dünya üzerindeki çiçekli bitkilerin %85'inin ve tarım ürünlerinin %75'inin üremesini sağlayarak küresel gıda güvenliğini ayakta tutar."
+        }
+    ];
+
+    function updateHourlyFactUI() {
+        const idx = appState.factIndex % HOURLY_FACTS.length;
+        const fact = HOURLY_FACTS[idx];
+        document.getElementById('hourly-fact-category').textContent = fact.category;
+        document.getElementById('hourly-fact-title').textContent = fact.title;
+        document.getElementById('hourly-fact-text').textContent = fact.text;
+        document.getElementById('fact-counter-label').textContent = `Bilgi #${idx + 1} / ${HOURLY_FACTS.length}`;
+    }
+
+    function forceNextHourlyFact() {
+        appState.factIndex = (appState.factIndex + 1) % HOURLY_FACTS.length;
+        saveState();
+        updateHourlyFactUI();
+        playTone(620, 'sine', 0.12, 0.08);
+        showToast('Yeni saatlik doğa & bilim bilgisi yüklendi!', 'info');
+    }
+
+    function startHourlyWatcher() {
+        setInterval(() => {
+            const now = new Date();
+            const currentHour = now.getHours();
+            const minsLeft = 59 - now.getMinutes();
+            const secsLeft = 59 - now.getSeconds();
+            document.getElementById('hourly-timer-badge').textContent = 
+                `Yeni Bilgiye: ${String(minsLeft).padStart(2, '0')}:${String(secsLeft).padStart(2, '0')}`;
+
+            // Gerçek saat değiştiğinde otomatik eski bilgiyi kaldırıp yenisini getir
+            if (currentHour !== appState.lastHourStamp) {
+                appState.lastHourStamp = currentHour;
+                appState.factIndex = (appState.factIndex + 1) % HOURLY_FACTS.length;
+                saveState();
+                updateHourlyFactUI();
+                showToast('Saat başı oldu! Yeni bilim & doğa bilgisi güncellendi.', 'info');
+            }
+        }, 1000);
+    }
+
+    /**
+     * ============================================================================
+     * 2. 150 ÖZEL ÜRETİM SVG AVATAR JENERATÖRÜ (50 UZAY + 50 ÇEVRE + 50 ANİME)
+     * ============================================================================
+     */
+    const AVATAR_CATALOG = [];
+
+    function init150Avatars() {
+        const spaceTitles = ["Nebula Kaşifi", "Yıldız Kaptanı", "Galaksi Muhafızı", "Kozmik Pilot", "Mars Biyoloğu", "Kuantum Gezgini", "Süpernova Şövalyesi", "Ay Gözlemcisi", "Asteroit Madencisi", "Uzay İstasyonu Şefi"];
+        const ecoTitles = ["Orman Ruhu", "Mercan Koruyucusu", "Güneş Elçisi", "Tohum Bekçisi", "Rüzgar Dansçısı", "Biyoçeşitlilik Kahramanı", "Yeşil Simyacı", "Okyanus Temizleyicisi", "Filiz Perisi", "Eko-Savaşçı"];
+        const animeTitles = ["Sakura Bilgini", "Kiber-Doğa Savaşçısı", "Yıldız Işığı Büyücüsü", "Kristal Kaşif", "Akademi Dehası", "Gökkuşağı Kılıcı", "Ay Prensesi", "Foton Şövalyesi", "Doğa Samurayı", "Kozmik Maceracı"];
+
+        // 1 - 50: UZAY TEMALI AVATARLAR
+        for (let i = 1; i <= 50; i++) {
+            const title = `${spaceTitles[(i - 1) % spaceTitles.length]} #${i}`;
+            AVATAR_CATALOG.push({ id: i, theme: 'space', themeLabel: '🚀 Uzay Temalı', name: title });
+        }
+        // 51 - 100: ÇEVRE TEMALI AVATARLAR
+        for (let i = 51; i <= 100; i++) {
+            const idx = i - 50;
+            const title = `${ecoTitles[(idx - 1) % ecoTitles.length]} #${idx}`;
+            AVATAR_CATALOG.push({ id: i, theme: 'eco', themeLabel: '🌿 Çevre Temalı', name: title });
+        }
+        // 101 - 150: ANİME TARZI AVATARLAR
+        for (let i = 101; i <= 150; i++) {
+            const idx = i - 100;
+            const title = `${animeTitles[(idx - 1) % animeTitles.length]} #${idx}`;
+            AVATAR_CATALOG.push({ id: i, theme: 'anime', themeLabel: '✨ Anime Tarzı', name: title });
+        }
+    }
+
+    // Deterministik renk ve özellik seçici ile her ID için benzersiz, zengin katmanlı SVG üretir
+    function getAvatarSVG(id) {
+        const item = AVATAR_CATALOG[id - 1] || AVATAR_CATALOG[0];
+        const seed = id * 137.5;
+        const hue1 = Math.floor((id * 47) % 360);
+        const hue2 = (hue1 + 65) % 360;
+        const hue3 = (hue1 + 190) % 360;
+
+        if (item.theme === 'space') {
+            const isAlien = id % 4 === 0;
+            const hasRings = id % 3 === 0;
+            const visorHue = (id * 29) % 360;
+            const skinColor = isAlien ? `hsl(${(id * 53) % 160 + 90}, 75%, 65%)` : `hsl(${25 + (id % 20)}, 65%, ${72 - (id % 15)}%)`;
+            return `
+            <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+                <defs>
+                    <linearGradient id="sp-bg-${id}" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="hsl(${hue1}, 70%, 14%)"/>
+                        <stop offset="100%" stop-color="hsl(${hue2}, 80%, 24%)"/>
+                    </linearGradient>
+                    <linearGradient id="sp-visor-${id}" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="hsl(${visorHue}, 95%, 65%)"/>
+                        <stop offset="100%" stop-color="hsl(${(visorHue+50)%360}, 90%, 40%)"/>
+                    </linearGradient>
+                </defs>
+                <rect width="120" height="120" fill="url(#sp-bg-${id})"/>
+                <!-- Yıldızlar & Gezegenler -->
+                <circle cx="${18 + (id*7)%25}" cy="${20 + (id*11)%20}" r="1.8" fill="#fff" opacity="0.9"/>
+                <circle cx="${85 + (id*5)%25}" cy="${25 + (id*13)%25}" r="2.2" fill="#fde047" opacity="0.85"/>
+                <circle cx="${22 + (id*17)%30}" cy="${85 + (id*3)%20}" r="1.5" fill="#67e8f9"/>
+                ${hasRings ? `<ellipse cx="92" cy="30" rx="18" ry="5" transform="rotate(-25 92 30)" fill="none" stroke="hsl(${hue3}, 80%, 70%)" stroke-width="2.5"/>` : ''}
+                <circle cx="92" cy="30" r="9" fill="hsl(${hue3}, 75%, 55%)"/>
+                <!-- Astronot Gövdesi -->
+                <path d="M26 120 C26 92, 94 92, 94 120 Z" fill="#e2e8f0"/>
+                <path d="M42 96 L78 96 L74 120 L46 120 Z" fill="hsl(${hue1}, 80%, 55%)"/>
+                <circle cx="60" cy="108" r="5" fill="#38bdf8"/>
+                <!-- Kask Dışı -->
+                <circle cx="60" cy="60" r="34" fill="#f8fafc" stroke="#94a3b8" stroke-width="3"/>
+                <!-- Kask Antenleri -->
+                <line x1="26" y1="55" x2="18" y2="36" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="18" cy="34" r="4" fill="hsl(${visorHue}, 90%, 60%)"/>
+                ${isAlien ? `<line x1="94" y1="55" x2="102" y2="36" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/><circle cx="102" cy="34" r="4" fill="#4ade80"/>` : ''}
+                <!-- Yüz & Vizör -->
+                <circle cx="60" cy="61" r="26" fill="${skinColor}"/>
+                ${isAlien ? `
+                    <ellipse cx="50" cy="58" rx="5" ry="7" fill="#0f172a"/>
+                    <ellipse cx="70" cy="58" rx="5" ry="7" fill="#0f172a"/>
+                    <circle cx="51" cy="56" r="1.8" fill="#fff"/>
+                    <circle cx="71" cy="56" r="1.8" fill="#fff"/>
+                    <circle cx="60" cy="46" r="3" fill="#22c55e"/>
+                ` : `
+                    <circle cx="51" cy="59" r="3.2" fill="#1e293b"/>
+                    <circle cx="69" cy="59" r="3.2" fill="#1e293b"/>
+                    <circle cx="52" cy="58" r="1.1" fill="#fff"/>
+                    <circle cx="70" cy="58" r="1.1" fill="#fff"/>
+                    <path d="M54 69 Q60 74 66 69" fill="none" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
+                `}
+                <!-- Yarı Saydam Kozmik Vizör Camı -->
+                <rect x="35" y="42" width="50" height="36" rx="18" fill="url(#sp-visor-${id})" opacity="0.32"/>
+                <path d="M42 48 Q55 43 72 48" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.75"/>
+            </svg>`;
+        }
+
+        if (item.theme === 'eco') {
+            const ecoHue = 95 + ((id * 19) % 75); // Yeşil-turkuaz-altın tonları
+            const flowerHue = (id * 67) % 360;
+            const hasAntlers = id % 3 === 0;
+            const skin = `hsl(${30 + (id % 18)}, 60%, ${76 - (id % 14)}%)`;
+            return `
+            <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+                <defs>
+                    <linearGradient id="ec-bg-${id}" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="hsl(${ecoHue}, 65%, 22%)"/>
+                        <stop offset="100%" stop-color="hsl(${(ecoHue+40)%360}, 75%, 12%)"/>
+                    </linearGradient>
+                </defs>
+                <rect width="120" height="120" fill="url(#ec-bg-${id})"/>
+                <!-- Arka Plan Yaprak & Güneş Halesi -->
+                <circle cx="60" cy="58" r="44" fill="hsl(${ecoHue}, 80%, 50%)" opacity="0.16"/>
+                <path d="M20 95 Q10 65 35 55 Q30 80 20 95 Z" fill="#22c55e" opacity="0.7"/>
+                <path d="M100 95 Q110 65 85 55 Q90 80 100 95 Z" fill="#10b981" opacity="0.7"/>
+                <!-- Dallar / Boynuzlar -->
+                ${hasAntlers ? `
+                    <path d="M42 40 Q32 22 25 25 M35 30 L42 20" stroke="#92400e" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+                    <path d="M78 40 Q88 22 95 25 M85 30 L78 20" stroke="#92400e" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+                    <circle cx="25" cy="24" r="4" fill="#4ade80"/>
+                    <circle cx="95" cy="24" r="4" fill="#4ade80"/>
+                ` : ''}
+                <!-- Doğa Pelerini -->
+                <path d="M24 120 C28 88, 92 88, 96 120 Z" fill="hsl(${ecoHue}, 70%, 36%)"/>
+                <path d="M46 92 L60 106 L74 92" fill="none" stroke="#a7f3d0" stroke-width="3"/>
+                <!-- Saçlar (Yaprak Dokulu) -->
+                <circle cx="60" cy="58" r="29" fill="hsl(${(ecoHue + 20)%360}, 65%, 28%)"/>
+                <!-- Yüz -->
+                <circle cx="60" cy="62" r="23" fill="${skin}"/>
+                <!-- Gözler -->
+                <circle cx="51" cy="60" r="3.4" fill="#064e3b"/>
+                <circle cx="69" cy="60" r="3.4" fill="#064e3b"/>
+                <circle cx="52" cy="59" r="1.2" fill="#fff"/>
+                <circle cx="70" cy="59" r="1.2" fill="#fff"/>
+                <!-- Yanak Yaprak İzi & Gülümseme -->
+                <circle cx="45" cy="67" r="3" fill="#fda4af" opacity="0.6"/>
+                <circle cx="75" cy="67" r="3" fill="#fda4af" opacity="0.6"/>
+                <path d="M54 70 Q60 76 66 70" fill="none" stroke="#065f46" stroke-width="2.3" stroke-linecap="round"/>
+                <!-- Başta Çiçek & Filiz Tacı -->
+                <path d="M60 36 Q52 24 44 28 Q52 36 60 36 Z" fill="#4ade80"/>
+                <path d="M60 36 Q68 24 76 28 Q68 36 60 36 Z" fill="#22c55e"/>
+                <circle cx="60" cy="34" r="6" fill="hsl(${flowerHue}, 90%, 65%)"/>
+                <circle cx="60" cy="34" r="2.5" fill="#fef08a"/>
+            </svg>`;
+        }
+
+        // 101 - 150: ANİME TARZI AVATARLAR
+        const hairHue = (id * 73) % 360;
+        const eyeHue = (hairHue + 140) % 360;
+        const hairStyle = id % 3;
+        const hasCatEars = id % 4 === 1;
+        const hasGlasses = id % 5 === 0;
+        return `
+        <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+            <defs>
+                <linearGradient id="an-bg-${id}" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="hsl(${hairHue}, 75%, 24%)"/>
+                    <stop offset="100%" stop-color="hsl(${eyeHue}, 70%, 16%)"/>
+                </linearGradient>
+            </defs>
+            <rect width="120" height="120" fill="url(#an-bg-${id})"/>
+            <!-- Parıltı Efektleri -->
+            <path d="M22 25 L24 31 L30 33 L24 35 L22 41 L20 35 L14 33 L20 31 Z" fill="#fef08a" opacity="0.85"/>
+            <path d="M96 20 L97.5 24 L102 25.5 L97.5 27 L96 31 L94.5 27 L90 25.5 L94.5 24 Z" fill="#f472b6" opacity="0.85"/>
+            <!-- Arka Uzun Saç -->
+            ${hairStyle === 0 ? `<path d="M26 52 Q22 105 34 118 L86 118 Q98 105 94 52 Z" fill="hsl(${hairHue}, 82%, 45%)"/>` : ''}
+            <!-- Kedi / Tilki Kulakları -->
+            ${hasCatEars ? `
+                <polygon points="32,46 26,20 48,34" fill="hsl(${hairHue}, 82%, 52%)"/>
+                <polygon points="33,43 29,25 44,35" fill="#fbcfe8"/>
+                <polygon points="88,46 94,20 72,34" fill="hsl(${hairHue}, 82%, 52%)"/>
+                <polygon points="87,43 91,25 76,35" fill="#fbcfe8"/>
+            ` : ''}
+            <!-- Okul / Akademi Üniforması -->
+            <path d="M28 120 L36 92 L84 92 L92 120 Z" fill="#1e293b"/>
+            <polygon points="48,92 60,108 72,92" fill="#ffffff"/>
+            <polygon points="57,96 63,96 65,114 60,118 55,114" fill="hsl(${eyeHue}, 85%, 55%)"/>
+            <!-- Anime Yüz Hattı (Çeneye doğru incelen) -->
+            <path d="M37 52 C37 32, 83 32, 83 52 C83 72, 71 84, 60 86 C49 84, 37 72, 37 52 Z" fill="#ffe4d6"/>
+            <!-- Büyük İfadeli Anime Gözleri -->
+            <ellipse cx="49" cy="61" rx="5.5" ry="6.8" fill="#0f172a"/>
+            <ellipse cx="71" cy="61" rx="5.5" ry="6.8" fill="#0f172a"/>
+            <ellipse cx="49" cy="62.5" rx="4.2" ry="4.5" fill="hsl(${eyeHue}, 90%, 55%)"/>
+            <ellipse cx="71" cy="62.5" rx="4.2" ry="4.5" fill="hsl(${eyeHue}, 90%, 55%)"/>
+            <circle cx="47.2" cy="58.5" r="2.1" fill="#ffffff"/>
+            <circle cx="69.2" cy="58.5" r="2.1" fill="#ffffff"/>
+            <circle cx="51" cy="64" r="1" fill="#ffffff"/>
+            <circle cx="73" cy="64" r="1" fill="#ffffff"/>
+            <!-- Allık ve Küçük Anime Ağzı -->
+            <ellipse cx="42" cy="69" rx="3.5" ry="1.8" fill="#fb7185" opacity="0.55"/>
+            <ellipse cx="78" cy="69" rx="3.5" ry="1.8" fill="#fb7185" opacity="0.55"/>
+            <path d="M57 74 Q60 77 63 74" fill="none" stroke="#be123c" stroke-width="2" stroke-linecap="round"/>
+            <!-- Anime Kakül (Ön Saç Tutamları) -->
+            <path d="M33 56 C32 26, 88 26, 87 56 L80 44 L72 55 L64 41 L56 56 L47 43 L39 55 Z" fill="hsl(${hairHue}, 85%, 56%)"/>
+            <!-- Aksesuar: Gözlük veya Saç Tokası -->
+            ${hasGlasses ? `
+                <rect x="40" y="54" width="18" height="13" rx="4" fill="none" stroke="#f8fafc" stroke-width="1.8"/>
+                <rect x="62" y="54" width="18" height="13" rx="4" fill="none" stroke="#f8fafc" stroke-width="1.8"/>
+                <line x1="58" y1="60" x2="62" y2="60" stroke="#f8fafc" stroke-width="1.8"/>
+            ` : `
+                <rect x="73" y="40" width="9" height="4" rx="2" transform="rotate(20 73 40)" fill="#fde047"/>
+            `}
+        </svg>`;
+    }
+
+    let currentAvatarFilter = 'all';
+    function renderAvatarGallery() {
+        const grid = document.getElementById('avatars-grid');
+        grid.innerHTML = '';
+        const filtered = AVATAR_CATALOG.filter(a => currentAvatarFilter === 'all' || a.theme === currentAvatarFilter);
+
+        filtered.forEach(avatar => {
+            const isUnlocked = appState.unlockedAvatars.includes(avatar.id);
+            const isSelected = appState.selectedAvatarId === avatar.id;
+
+            const card = document.createElement('div');
+            card.className = `rounded-2xl p-2.5 border transition flex flex-col items-center text-center relative ${
+                isSelected 
+                    ? 'bg-emerald-950/60 border-emerald-400 shadow-lg shadow-emerald-500/20' 
+                    : isUnlocked 
+                        ? 'bg-slate-900/90 border-slate-700/80 hover:border-cyan-400 cursor-pointer hover:-translate-y-1' 
+                        : 'bg-slate-950/70 border-slate-800/70 opacity-60'
+            }`;
+
+            if (isUnlocked) {
+                card.onclick = () => selectAvatar(avatar.id);
+            }
+
+            card.innerHTML = `
+                ${isSelected ? '<span class="absolute -top-2 -right-2 px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-extrabold shadow">AKTİF</span>' : ''}
+                <div class="w-full aspect-square rounded-xl overflow-hidden mb-2 bg-slate-800 relative">
+                    ${isUnlocked 
+                        ? getAvatarSVG(avatar.id) 
+                        : `<div class="w-full h-full flex flex-col items-center justify-center bg-slate-900 text-slate-600">
+                               <span class="text-2xl">🔒</span>
+                               <span class="text-[10px] font-bold mt-1">#${avatar.id}</span>
+                           </div>`
+                    }
+                </div>
+                <span class="text-[11px] font-bold text-slate-200 line-clamp-1">${isUnlocked ? avatar.name : 'Kilitli Avatar'}</span>
+                <span class="text-[10px] text-slate-400">${avatar.themeLabel.split(' ')[1]}</span>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    function filterAvatars(theme) {
+        currentAvatarFilter = theme;
+        document.querySelectorAll('.avatar-filter-btn').forEach(btn => {
+            btn.className = 'avatar-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700';
+        });
+        document.getElementById(`filter-${theme}`).className = 'avatar-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white';
+        renderAvatarGallery();
+    }
+
+    function selectAvatar(id) {
+        if (!appState.unlockedAvatars.includes(id)) return;
+        appState.selectedAvatarId = id;
+        saveState();
+        renderAvatarGallery();
+        playTone(580, 'sine', 0.1, 0.08);
+        showToast(`Profil avatarın "${AVATAR_CATALOG[id - 1].name}" olarak güncellendi!`, 'success');
+    }
+
+    /**
+     * ============================================================================
+     * 3. 30 PUANLIK SÜRPRİZ KUTU SİSTEMİ
+     * ============================================================================
+     */
+    let lastWonAvatarId = null;
+
+    function openLootbox() {
+        const BOX_COST = 30;
+        const lockedPool = AVATAR_CATALOG.filter(a => !appState.unlockedAvatars.includes(a.id));
+
+        if (lockedPool.length === 0) {
+            showToast('Tebrikler! 150 avatarın tamamını koleksiyonuna kattın!', 'success');
+            return;
+        }
+        if (appState.points < BOX_COST) {
+            showToast(`Yetersiz puan! Kutu açmak için ${BOX_COST} puana ihtiyacın var. Simülasyon veya oyun tamamla!`, 'error');
+            playTone(200, 'sawtooth', 0.2, 0.08);
+            return;
+        }
+
+        // Puanı düş ve animasyonu başlat
+        appState.points -= BOX_COST;
+        const chosen = lockedPool[Math.floor(Math.random() * lockedPool.length)];
+        appState.unlockedAvatars.push(chosen.id);
+        lastWonAvatarId = chosen.id;
+        saveState();
+
+        const boxEl = document.getElementById('lootbox-visual');
+        const rewardCard = document.getElementById('lootbox-reward-card');
+        rewardCard.classList.add('hidden');
+        rewardCard.classList.remove('flex');
+        boxEl.classList.remove('hidden');
+        boxEl.classList.add('box-shake');
+
+        playBoxOpenSound();
+
+        setTimeout(() => {
+            boxEl.classList.remove('box-shake');
+            boxEl.classList.add('hidden');
+
+            document.getElementById('reward-theme-badge').textContent = chosen.themeLabel;
+            document.getElementById('reward-avatar-svg').innerHTML = getAvatarSVG(chosen.id);
+            document.getElementById('reward-avatar-name').textContent = chosen.name;
+            rewardCard.classList.remove('hidden');
+            rewardCard.classList.add('flex');
+
+            renderAvatarGallery();
+            showToast(`Harika! "${chosen.name}" avatarını kazandın!`, 'points');
+        }, 650);
+    }
+
+    function equipRewardAvatar() {
+        if (lastWonAvatarId) {
+            selectAvatar(lastWonAvatarId);
+        }
+    }
+
+    /**
+     * ============================================================================
+     * 4. EVRİMLEŞEN OYUN ZİNCİRLERİ (BİTİNCE YERİNE MUAZZAM YENİ OYUN GELİR)
+     * ============================================================================
+     */
+    const GAME_CHAINS = {
+        microplastic: {
+            icon: "🌊",
+            chainName: "Mikroplastik & Su Koruma Zinciri",
+            color: "cyan",
+            stages: [
+                {
+                    id: "mp_1",
+                    level: 1,
+                    title: "Okyanus Mikroplastik Avcısı",
+                    subtitle: "1. Aşama Oyun • Refleks & Toplama",
+                    desc: "Deniz kaplumbağaları ve balıklara çarpmadan mikroplastik parçacıklarını nano-ağınla topla! (Fare veya parmağınla ağı hareket ettir)",
+                    target: 12,
+                    reward: 20
+                },
+                {
+                    id: "mp_2",
+                    level: 2,
+                    title: "Nano-Filtre Su Arıtma Savunması",
+                    subtitle: "2. Aşama Evrimleşmiş Oyun • Strateji & Hız",
+                    desc: "Tebrikler, 1. oyunu geçtin! Şimdi arıtma tesisinde gelen kirletici türlerine göre doğru filtre katmanını (Aktif Karbon, Ters Ozmoz, Biyo-Kum) seçerek şehre temiz su sağla!",
+                    target: 10,
+                    reward: 30
+                }
+            ]
+        },
+        carbon: {
+            icon: "🌍",
+            chainName: "Karbon Ayak İzi & Çevrecilik Zinciri",
+            color: "emerald",
+            stages: [
+                {
+                    id: "cb_1",
+                    level: 1,
+                    title: "Eko-Şehir Karbon Dengeleyici",
+                    subtitle: "1. Aşama Oyun • Kaynak Yönetimi",
+                    desc: "Şehrin karbon salımını sıfıra indir! Kömür santrallerini kapat, yerine güneş panelleri, rüzgar türbinleri kur ve orman alanlarını genişlet.",
+                    target: 100,
+                    reward: 20
+                },
+                {
+                    id: "cb_2",
+                    level: 2,
+                    title: "Sıfır Atık Hızlı Ayrıştırma",
+                    subtitle: "2. Aşama Evrimleşmiş Oyun • Döngüsel Ekonomi",
+                    desc: "Muazzam! Şimdi geri dönüşüm fabrikasındasın. Akan atıkları doğru kutuya (Plastik/Cam, Kağıt, Organik Kompost, E-Atık) hızlıca yönlendir!",
+                    target: 12,
+                    reward: 30
+                }
+            ]
+        },
+        biodiversity: {
+            icon: "🧬",
+            chainName: "Biyoçeşitlilik & Hücre Bölünmesi Zinciri",
+            color: "purple",
+            stages: [
+                {
+                    id: "bd_1",
+                    level: 1,
+                    title: "Ekosistem Besin Ağı Koruyucusu",
+                    subtitle: "1. Aşama Oyun • Ekoloji & Denge",
+                    desc: "Canlı türlerini doğru yaşam alanlarına (Mercan Resifi, Yağmur Ormanı, Sulak Alan, Bozkır) yerleştirerek biyoçeşitliliği %100'e ulaştır!",
+                    target: 8,
+                    reward: 20
+                },
+                {
+                    id: "bd_2",
+                    level: 2,
+                    title: "Mitoz & Mayoz Hücre Bölünmesi Ustası",
+                    subtitle: "2. Aşama Evrimleşmiş Oyun • Genetik & Biyoloji",
+                    desc: "Biyoçeşitlilik ustası oldun! Şimdi mikroskop altında Profaz, Metafaz, Anafaz, Telofaz evrelerini ve Krossing-Over olaylarını doğru sırayla eşleştir!",
+                    target: 8,
+                    reward: 30
+                }
+            ]
+        }
+    };
+
+    let activeGameAnimId = null;
+
+    function renderGameCards() {
+        const grid = document.getElementById('games-grid');
+        grid.innerHTML = '';
+
+        Object.entries(GAME_CHAINS).forEach(([chainKey, chain]) => {
+            const stageIdx = Math.min(appState.gameProgress[chainKey] || 0, chain.stages.length - 1);
+            const isMastered = (appState.gameProgress[chainKey] || 0) >= chain.stages.length;
+            const stage = chain.stages[stageIdx];
+
+            const borderColors = {
+                cyan: 'border-cyan-500/40 hover:border-cyan-400',
+                emerald: 'border-emerald-500/40 hover:border-emerald-400',
+                purple: 'border-purple-500/40 hover:border-purple-400'
+            };
+
+            const card = document.createElement('div');
+            card.className = `glass-panel rounded-3xl p-6 border ${borderColors[chain.color]} flex flex-col justify-between transition hover:-translate-y-1 relative overflow-hidden`;
+
+            card.innerHTML = `
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <span class="text-3xl">${chain.icon}</span>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold ${stage.level === 2 ? 'bg-amber-500/20 text-amber-300 border border-amber-400/40' : 'bg-slate-800 text-slate-300'}">
+                            ${stage.level === 2 ? '⭐ EVRİMLEŞMİŞ OYUN (2/2)' : 'AŞAMA 1 / 2'}
+                        </span>
+                    </div>
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">${chain.chainName}</p>
+                    <h3 class="text-xl font-bold text-white mt-1 mb-2">${stage.title}</h3>
+                    <p class="text-sm text-slate-300 leading-relaxed mb-4">${stage.desc}</p>
+                </div>
+
+                <div class="pt-4 border-t border-slate-800/80 flex items-center justify-between gap-3">
+                    <span class="text-xs font-bold text-amber-400">Ödül: +${stage.reward} Puan</span>
+                    <button onclick="launchGame('${chainKey}', ${stageIdx})" class="btn-glow px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-600 text-white text-sm font-bold">
+                        ${isMastered ? 'Tekrar Oyna' : 'Oyunu Başlat ▶'}
+                    </button>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    function closeGameArena() {
+        if (activeGameAnimId) {
+            cancelAnimationFrame(activeGameAnimId);
+            activeGameAnimId = null;
+        }
+        document.getElementById('active-game-arena').classList.add('hidden');
+        document.getElementById('arena-game-body').innerHTML = '';
+    }
+
+    function completeGameStage(chainKey, stageIdx) {
+        if (activeGameAnimId) {
+            cancelAnimationFrame(activeGameAnimId);
+            activeGameAnimId = null;
+        }
+        const chain = GAME_CHAINS[chainKey];
+        const stage = chain.stages[stageIdx];
+        addPoints(stage.reward, `${stage.title} tamamlandı!`);
+
+        const currentProg = appState.gameProgress[chainKey] || 0;
+        if (currentProg === stageIdx && stageIdx + 1 < chain.stages.length) {
+            appState.gameProgress[chainKey] = stageIdx + 1;
+            saveState();
+            const nextStage = chain.stages[stageIdx + 1];
+            showToast(`🎉 TEBRİKLER! Slot evrimleşti ve yeni oyun açıldı: "${nextStage.title}"`, 'info');
+        } else if (currentProg === stageIdx) {
+            appState.gameProgress[chainKey] = chain.stages.length;
+            saveState();
+        }
+
+        renderGameCards();
+        closeGameArena();
+    }
+
+    function launchGame(chainKey, stageIdx) {
+        closeGameArena();
+        const chain = GAME_CHAINS[chainKey];
+        const stage = chain.stages[stageIdx];
+
+        const arena = document.getElementById('active-game-arena');
+        arena.classList.remove('hidden');
+        document.getElementById('arena-game-badge').textContent = `Aşama ${stage.level} • ${chain.chainName}`;
+        document.getElementById('arena-game-title').textContent = stage.title;
+        document.getElementById('arena-game-desc').textContent = stage.desc;
+        document.getElementById('arena-game-score').textContent = `0 / ${stage.target}`;
+        arena.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+        const body = document.getElementById('arena-game-body');
+
+        if (stage.id === 'mp_1') initGameMicroplasticCatcher(body, chainKey, stageIdx, stage.target);
+        else if (stage.id === 'mp_2') initGameNanoFilter(body, chainKey, stageIdx, stage.target);
+        else if (stage.id === 'cb_1') initGameEcoCity(body, chainKey, stageIdx, stage.target);
+        else if (stage.id === 'cb_2') initGameZeroWasteSort(body, chainKey, stageIdx, stage.target);
+        else if (stage.id === 'bd_1') initGameFoodWeb(body, chainKey, stageIdx, stage.target);
+        else if (stage.id === 'bd_2') initGameCellDivisionMaster(body, chainKey, stageIdx, stage.target);
+    }
+
+    // --- OYUN 1A: OKYANUS MİKROPLASTİK AVCISI (CANVAS) ---
+    function initGameMicroplasticCatcher(container, chainKey, stageIdx, target) {
+        container.innerHTML = `
+            <div class="relative w-full h-[360px] rounded-2xl overflow-hidden border border-cyan-500/30 bg-sky-950">
+                <canvas id="mp-canvas" class="w-full h-full block"></canvas>
+                <div class="absolute bottom-3 left-3 text-xs text-cyan-200 bg-slate-950/70 px-3 py-1.5 rounded-lg pointer-events-none">
+                    💡 Renkli mikroplastikleri yakala (+1), deniz canlılarına (🐠🐢) dokunma!
+                </div>
+            </div>
+        `;
+        const canvas = document.getElementById('mp-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+
+        let netX = canvas.width / 2;
+        let score = 0;
+        let items = [];
+        let spawnTimer = 0;
+
+        const updatePos = (clientX) => {
+            const rect = canvas.getBoundingClientRect();
+            netX = Math.max(45, Math.min(canvas.width - 45, clientX - rect.left));
+        };
+        canvas.addEventListener('mousemove', e => updatePos(e.clientX));
+        canvas.addEventListener('touchmove', e => { if (e.touches[0]) updatePos(e.touches[0].clientX); }, { passive: true });
+
+        function loop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            // Okyanus ışık huzmeleri
+            const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            grad.addColorStop(0, '#0369a1');
+            grad.addColorStop(1, '#082f49');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            spawnTimer++;
+            if (spawnTimer % 36 === 0) {
+                const isFish = Math.random() < 0.35;
+                items.push({
+                    x: 30 + Math.random() * (canvas.width - 60),
+                    y: -20,
+                    vy: 2.3 + Math.random() * 1.8,
+                    isFish,
+                    emoji: isFish ? (Math.random() < 0.5 ? '🐠' : '🐢') : '🧴',
+                    color: ['#f43f5e', '#facc15', '#a855f7', '#fb923c'][Math.floor(Math.random() * 4)]
+                });
+            }
+
+            // Nano-Ağ çizimi
+            const netY = canvas.height - 42;
+            ctx.fillStyle = 'rgba(52, 211, 153, 0.25)';
+            ctx.strokeStyle = '#34d399';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(netX - 45, netY, 90, 22, 10);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#ecfdf5';
+            ctx.font = 'bold 11px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('NANO-AĞ', netX, netY + 15);
+
+            for (let i = items.length - 1; i >= 0; i--) {
+                const it = items[i];
+                it.y += it.vy;
+
+                if (it.isFish) {
+                    ctx.font = '26px serif';
+                    ctx.fillText(it.emoji, it.x, it.y);
+                } else {
+                    ctx.fillStyle = it.color;
+                    ctx.beginPath();
+                    ctx.arc(it.x, it.y, 9, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#fff';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                }
+
+                // Çarpışma kontrolü
+                if (it.y > netY - 10 && it.y < netY + 25 && Math.abs(it.x - netX) < 50) {
+                    items.splice(i, 1);
+                    if (it.isFish) {
+                        score = Math.max(0, score - 1);
+                        playTone(190, 'sawtooth', 0.15, 0.08);
+                        showToast('Dikkat! Deniz canlısına çarptın (-1)', 'error');
+                    } else {
+                        score++;
+                        playTone(540 + score * 20, 'sine', 0.1, 0.08);
+                    }
+                    document.getElementById('arena-game-score').textContent = `${score} / ${target}`;
+                    if (score >= target) {
+                        completeGameStage(chainKey, stageIdx);
+                        return;
+                    }
+                } else if (it.y > canvas.height + 30) {
+                    items.splice(i, 1);
+                }
+            }
+
+            activeGameAnimId = requestAnimationFrame(loop);
+        }
+        loop();
+    }
+
+    // --- OYUN 1B (EVRİMLEŞMİŞ): NANO-FİLTRE SU ARITMA SAVUNMASI ---
+    function initGameNanoFilter(container, chainKey, stageIdx, target) {
+        const pollutants = [
+            { name: "Nano-Plastik Parçacıkları (<1µm)", icon: "🔬", correct: "ro", hint: "En küçük polimerleri sadece Ters Ozmoz membranı tutar." },
+            { name: "Tarım İlacı & Klor Kalıntısı", icon: "🧪", correct: "carbon", hint: "Kimyasal kokuları ve pestisitleri Aktif Karbon adsorbe eder." },
+            { name: "Kaba Tortu, Kum & Yosun", icon: "🪨", correct: "sand", hint: "Fiziksel büyük partikülleri Biyo-Kum filtresi süzer." }
+        ];
+        let score = 0;
+        let currentP = pollutants[0];
+
+        function nextWave() {
+            currentP = pollutants[Math.floor(Math.random() * pollutants.length)];
+            render();
+        }
+
+        window.applyWaterFilter = (filterType) => {
+            if (filterType === currentP.correct) {
+                score++;
+                playTone(620, 'triangle', 0.12, 0.1);
+                document.getElementById('arena-game-score').textContent = `${score} / ${target}`;
+                if (score >= target) {
+                    completeGameStage(chainKey, stageIdx);
+                    return;
+                }
+                nextWave();
+            } else {
+                playTone(210, 'sawtooth', 0.18, 0.09);
+                showToast(`Yanlış filtre! İpucu: ${currentP.hint}`, 'error');
+            }
+        };
+
+        function render() {
+            container.innerHTML = `
+                <div class="p-6 rounded-2xl bg-slate-900/90 border border-cyan-500/30 text-center space-y-6">
+                    <div class="inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-cyan-950/80 border border-cyan-400/40">
+                        <span class="text-4xl">${currentP.icon}</span>
+                        <div class="text-left">
+                            <span class="text-[11px] uppercase font-bold text-cyan-300 block">BORU HATTINDAN GELEN KİRLETİCİ</span>
+                            <span class="text-lg font-bold text-white">${currentP.name}</span>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-400">Bu kirleticiyi temizlemek için doğru arıtma ünitesini devreye sok:</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl mx-auto">
+                        <button onclick="applyWaterFilter('sand')" class="p-4 rounded-2xl bg-amber-950/60 hover:bg-amber-900/70 border border-amber-500/40 text-left transition">
+                            <span class="text-2xl block mb-1">⏳</span>
+                            <span class="font-bold text-amber-200 block">Biyo-Kum Filtresi</span>
+                            <span class="text-xs text-slate-400">Kaba tortu ve askıda katı maddeler</span>
+                        </button>
+                        <button onclick="applyWaterFilter('carbon')" class="p-4 rounded-2xl bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-500/40 text-left transition">
+                            <span class="text-2xl block mb-1">🖤</span>
+                            <span class="font-bold text-emerald-200 block">Aktif Karbon Ünitesi</span>
+                            <span class="text-xs text-slate-400">Kimyasal kalıntılar ve organik toksinler</span>
+                        </button>
+                        <button onclick="applyWaterFilter('ro')" class="p-4 rounded-2xl bg-purple-950/60 hover:bg-purple-900/70 border border-purple-500/40 text-left transition">
+                            <span class="text-2xl block mb-1">🛡️</span>
+                            <span class="font-bold text-purple-200 block">Ters Ozmoz Membranı</span>
+                            <span class="text-xs text-slate-400">Mikro ve nano-plastik molekülleri</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+        nextWave();
+    }
+
+    // --- OYUN 2A: EKO-ŞEHİR KARBON DENGELEYİCİ ---
+    function initGameEcoCity(container, chainKey, stageIdx) {
+        let carbon = 100; // Hedef: 0'a indirmek
+        let energy = 60;  // En az 80 olmalı
+        let budget = 120;
+
+        window.cityAction = (type) => {
+            if (type === 'coal' && carbon > 0) {
+                if (budget < 15) return showToast('Bütçe yetersiz! Güneş/Rüzgar ile gelir üret.', 'error');
+                budget -= 15;
+                carbon = Math.max(0, carbon - 25);
+                energy = Math.max(20, energy - 15);
+                playTone(460, 'sine', 0.12, 0.08);
+            } else if (type === 'solar') {
+                if (budget < 20) return showToast('Bütçe yetersiz!', 'error');
+                budget -= 20;
+                carbon = Math.max(0, carbon - 15);
+                energy += 25;
+                budget += 10;
+                playTone(580, 'triangle', 0.12, 0.08);
+            } else if (type === 'forest') {
+                if (budget < 15) return showToast('Bütçe yetersiz!', 'error');
+                budget -= 15;
+                carbon = Math.max(0, carbon - 30);
+                budget += 5;
+                playTone(660, 'sine', 0.12, 0.08);
+            } else if (type === 'resetCity') {
+                carbon = 100; energy = 60; budget = 120;
+            }
+
+            const progress = Math.min(100, Math.round((100 - carbon) * (energy >= 80 ? 1 : 0.7)));
+            document.getElementById('arena-game-score').textContent = `Karbon: ${carbon}t | Enerji: %${energy}`;
+            render();
+
+            if (carbon === 0 && energy >= 80) {
+                completeGameStage(chainKey, stageIdx);
+            }
+        };
+
+        function render() {
+            container.innerHTML = `
+                <div class="p-6 rounded-2xl bg-slate-900/90 border border-emerald-500/30 space-y-6">
+                    <div class="grid grid-cols-3 gap-4 text-center">
+                        <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+                            <span class="text-xs text-slate-400 block">KARBON SALIMI (Hedef: 0)</span>
+                            <span class="text-2xl font-extrabold ${carbon === 0 ? 'text-emerald-400' : 'text-rose-400'}">${carbon} Ton</span>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+                            <span class="text-xs text-slate-400 block">TEMİZ ENERJİ (Hedef: %80+)</span>
+                            <span class="text-2xl font-extrabold ${energy >= 80 ? 'text-emerald-400' : 'text-amber-400'}">%${energy}</span>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+                            <span class="text-xs text-slate-400 block">YEŞİL BÜTÇE</span>
+                            <span class="text-2xl font-extrabold text-cyan-400">${budget} Eko-Kredi</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <button onclick="cityAction('coal')" class="p-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-left transition">
+                            <span class="text-2xl">🏭</span>
+                            <h4 class="font-bold text-white mt-1">Kömür Santrali Kapat (-15 Kredi)</h4>
+                            <p class="text-xs text-emerald-300 mt-1">-25 Ton Karbon, -%15 Enerji</p>
+                        </button>
+                        <button onclick="cityAction('solar')" class="p-4 rounded-2xl bg-emerald-950/70 hover:bg-emerald-900/70 border border-emerald-500/40 text-left transition">
+                            <span class="text-2xl">☀️</span>
+                            <h4 class="font-bold text-white mt-1">Güneş & Rüzgar Çiftliği (-20 Kredi)</h4>
+                            <p class="text-xs text-emerald-300 mt-1">-15 Ton Karbon, +%25 Enerji, +10 Gelir</p>
+                        </button>
+                        <button onclick="cityAction('forest')" class="p-4 rounded-2xl bg-teal-950/70 hover:bg-teal-900/70 border border-teal-500/40 text-left transition">
+                            <span class="text-2xl">🌲</span>
+                            <h4 class="font-bold text-white mt-1">Şehir Ormanı & Yutak Alan (-15 Kredi)</h4>
+                            <p class="text-xs text-emerald-300 mt-1">-30 Ton Karbon Emilimi</p>
+                        </button>
+                    </div>
+                    <div class="text-right">
+                        <button onclick="cityAction('resetCity')" class="text-xs text-slate-400 hover:text-white underline">Şehri Sıfırla</button>
+                    </div>
+                </div>
+            `;
+        }
+        render();
+    }
+
+    // --- OYUN 2B (EVRİMLEŞMİŞ): SIFIR ATIK HIZLI AYRIŞTIRMA ---
+    function initGameZeroWasteSort(container, chainKey, stageIdx, target) {
+        const wasteItems = [
+            { name: "Cam Kavanoz", icon: "🫙", bin: "glass" },
+            { name: "Eski Gazete & Karton", icon: "📦", bin: "paper" },
+            { name: "Muz Kabuğu & Elma Çöpü", icon: "🍌", bin: "organic" },
+            { name: "Bozuk Telefon Bataryası", icon: "🔋", bin: "ewaste" },
+            { name: "PET Su Şişesi", icon: "🧴", bin: "glass" },
+            { name: "Kahve Telvesi & Yaprak", icon: "🍂", bin: "organic" }
+        ];
+        let score = 0;
+        let current = wasteItems[0];
+
+        window.sortWaste = (bin) => {
+            if (bin === current.bin) {
+                score++;
+                playTone(640, 'sine', 0.1, 0.08);
+                document.getElementById('arena-game-score').textContent = `${score} / ${target}`;
+                if (score >= target) {
+                    completeGameStage(chainKey, stageIdx);
+                    return;
+                }
+                current = wasteItems[Math.floor(Math.random() * wasteItems.length)];
+                render();
+            } else {
+                playTone(190, 'sawtooth', 0.16, 0.08);
+                showToast('Yanlış geri dönüşüm kutusu! Tekrar dene.', 'error');
+            }
+        };
+
+        function render() {
+            container.innerHTML = `
+                <div class="p-6 rounded-2xl bg-slate-900/90 border border-emerald-500/30 text-center space-y-6">
+                    <div class="inline-block px-8 py-5 rounded-3xl bg-slate-950 border-2 border-emerald-400/50 shadow-xl">
+                        <span class="text-5xl block mb-2">${current.icon}</span>
+                        <span class="text-lg font-extrabold text-white">${current.name}</span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-3xl mx-auto">
+                        <button onclick="sortWaste('glass')" class="p-4 rounded-2xl bg-sky-900/60 hover:bg-sky-800 border border-sky-400/40 font-bold text-sky-200">
+                            ♻️ Plastik & Cam
+                        </button>
+                        <button onclick="sortWaste('paper')" class="p-4 rounded-2xl bg-amber-900/60 hover:bg-amber-800 border border-amber-400/40 font-bold text-amber-200">
+                            📄 Kağıt & Karton
+                        </button>
+                        <button onclick="sortWaste('organic')" class="p-4 rounded-2xl bg-emerald-900/60 hover:bg-emerald-800 border border-emerald-400/40 font-bold text-emerald-200">
+                            🌱 Organik Kompost
+                        </button>
+                        <button onclick="sortWaste('ewaste')" class="p-4 rounded-2xl bg-purple-900/60 hover:bg-purple-800 border border-purple-400/40 font-bold text-purple-200">
+                            ⚡ E-Atık & Pil
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+        render();
+    }
+
+    // --- OYUN 3A: EKOSİSTEM BESİN AĞI KORUYUCUSU ---
+    function initGameFoodWeb(container, chainKey, stageIdx, target) {
+        const species = [
+            { name: "Palyaço Balığı & Mercan", icon: "🐠", habitat: "reef" },
+            { name: "Jaguar & Tukan Kuşu", icon: "🐆", habitat: "rainforest" },
+            { name: "Flamingo & Su Samuru", icon: "🦩", habitat: "wetland" },
+            { name: "Anadolu Yaban Koyunu", icon: "🐏", habitat: "steppe" },
+            { name: "Deniz Yıldızı & Deniz Çayırı", icon: "⭐", habitat: "reef" },
+            { name: "Orkide & Ağaç Kurbağası", icon: "🐸", habitat: "rainforest" },
+            { name: "Nilüfer & Saz Bülbülü", icon: "🪷", habitat: "wetland" },
+            { name: "Bozkır Kartalı & Gelincik", icon: "🦅", habitat: "steppe" }
+        ];
+        let idx = 0;
+
+        window.placeSpecies = (hab) => {
+            if (hab === species[idx].habitat) {
+                idx++;
+                playTone(580 + idx * 30, 'triangle', 0.12, 0.08);
+                document.getElementById('arena-game-score').textContent = `${idx} / ${target}`;
+                if (idx >= target) {
+                    completeGameStage(chainKey, stageIdx);
+                    return;
+                }
+                render();
+            } else {
+                playTone(200, 'sawtooth', 0.15, 0.08);
+                showToast('Bu canlı bu ekosistemde yaşayamaz!', 'error');
+            }
+        };
+
+        function render() {
+            const sp = species[idx];
+            container.innerHTML = `
+                <div class="p-6 rounded-2xl bg-slate-900/90 border border-purple-500/30 text-center space-y-6">
+                    <div class="inline-block px-8 py-4 rounded-3xl bg-purple-950/60 border border-purple-400/40">
+                        <span class="text-5xl block mb-1">${sp.icon}</span>
+                        <span class="text-lg font-bold text-white">${sp.name}</span>
+                    </div>
+                    <p class="text-xs text-slate-400">Bu türü doğal yaşam alanına yerleştir:</p>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-3xl mx-auto">
+                        <button onclick="placeSpecies('reef')" class="p-4 rounded-2xl bg-cyan-950/70 hover:bg-cyan-900 border border-cyan-500/40 font-bold text-cyan-200">🪸 Mercan Resifi</button>
+                        <button onclick="placeSpecies('rainforest')" class="p-4 rounded-2xl bg-emerald-950/70 hover:bg-emerald-900 border border-emerald-500/40 font-bold text-emerald-200">🌴 Yağmur Ormanı</button>
+                        <button onclick="placeSpecies('wetland')" class="p-4 rounded-2xl bg-teal-950/70 hover:bg-teal-900 border border-teal-500/40 font-bold text-teal-200">🏞️ Sulak Alan / Göl</button>
+                        <button onclick="placeSpecies('steppe')" class="p-4 rounded-2xl bg-amber-950/70 hover:bg-amber-900 border border-amber-500/40 font-bold text-amber-200">🌾 Bozkır Ekosistemi</button>
+                    </div>
+                </div>
+            `;
+        }
+        render();
+    }
+
+    // --- OYUN 3B (EVRİMLEŞMİŞ): MİTOZ & MAYOZ HÜCRE BÖLÜNMESİ USTASI ---
+    function initGameCellDivisionMaster(container, chainKey, stageIdx, target) {
+        const questions = [
+            { q: "Kromozomların hücrenin ekvator düzleminde tek sıra halinde dizildiği evre hangisidir?", ans: "Metafaz", opts: ["Profaz", "Metafaz", "Anafaz", "Telofaz"] },
+            { q: "Mayoz bölünmede genetik çeşitliliği sağlayan parça değişimi (Krossing-Over) hangi evrede olur?", ans: "Profaz I", opts: ["Profaz I", "Anafaz II", "Telofaz I", "Sitokinez"] },
+            { q: "Kardeş kromatitlerin iğ iplikleriyle zıt kutuplara çekildiği evre hangisidir?", ans: "Anafaz", opts: ["Profaz", "Metafaz", "Anafaz", "İnterfaz"] },
+            { q: "2n=46 kromozomlu bir hücre mitoz geçirdiğinde oluşan yavru hücrelerin kromozom sayısı kaçtır?", ans: "2n = 46", opts: ["n = 23", "2n = 46", "4n = 92", "n = 46"] },
+            { q: "Mayoz bölünme sonucunda bir ana hücreden kaç adet genetik yapısı farklı hücre oluşur?", ans: "4 yeni hücre (n)", opts: ["2 aynı hücre (2n)", "4 yeni hücre (n)", "8 yeni hücre (n)", "2 yeni hücre (n)"] },
+            { q: "Çekirdek zarının yeniden oluştuğu ve kromozomların kromatin ipliğe dönüştüğü evre?", ans: "Telofaz", opts: ["Metafaz", "Anafaz", "Telofaz", "Profaz"] },
+            { q: "DNA'nın kendini eşlediği hazırlık evresi hangisidir?", ans: "İnterfaz", opts: ["İnterfaz", "Sitokinez", "Metafaz", "Anafaz"] },
+            { q: "Kendi kendini dölleyen hermafrodit canlılarda genetik çeşitliliğin az olmasının temel sebebi nedir?", ans: "Aynı bireyden gelen gametlerin birleşmesi", opts: ["Mitozla üremeleri", "Aynı bireyden gelen gametlerin birleşmesi", "Kromozomlarının olmaması", "DNA eşlenmemesi"] }
+        ];
+        let qIdx = 0;
+
+        window.answerCellQ = (opt) => {
+            if (opt === questions[qIdx].ans) {
+                qIdx++;
+                playTone(680, 'triangle', 0.14, 0.09);
+                document.getElementById('arena-game-score').textContent = `${qIdx} / ${target}`;
+                if (qIdx >= target) {
+                    completeGameStage(chainKey, stageIdx);
+                    return;
+                }
+                render();
+            } else {
+                playTone(190, 'sawtooth', 0.18, 0.09);
+                showToast('Yanlış cevap! Evreleri tekrar düşün.', 'error');
+            }
+        };
+
+        function render() {
+            const item = questions[qIdx];
+            container.innerHTML = `
+                <div class="p-6 rounded-2xl bg-slate-900/90 border border-purple-500/30 space-y-5 max-w-2xl mx-auto">
+                    <div class="flex items-center gap-3">
+                        <span class="text-3xl">🔬</span>
+                        <h4 class="text-base sm:text-lg font-bold text-white">${item.q}</h4>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        ${item.opts.map(o => `
+                            <button onclick="answerCellQ('${o}')" class="p-3.5 rounded-xl bg-slate-800 hover:bg-purple-900/60 border border-slate-700 hover:border-purple-400 text-left font-semibold text-sm text-slate-100 transition">
+                                • ${o}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+        render();
+    }
+
+    /**
+     * ============================================================================
+     * 5. İNTERAKTİF SİMÜLASYON ZİNCİRLERİ (+10 PUAN & YERİNE YENİ SİMÜLASYON)
+     * ============================================================================
+     */
+    const SIM_CHAINS = {
+        light: {
+            icon: "🔦",
+            chainName: "Optik & Işık Fiziği Laboratuvarı",
+            color: "cyan",
+            stages: [
+                {
+                    id: "sim_refraction",
+                    level: 1,
+                    title: "Işığın Kırılması ve Yansıması Simülatörü",
+                    desc: "Snell Yasası (n₁·sinθ₁ = n₂·sinθ₂) ile lazer ışınının hava, su ve cam ortamlarındaki kırılma ve yansıma açılarını canlı test et.",
+                    mission: "Kırılma açısını veya ortamı ayarlayarak alttaki yeşil hedef sensörünü lazerle vur!"
+                },
+                {
+                    id: "sim_rgb_prism",
+                    level: 2,
+                    title: "Prizma & RGB Işık Birleşimleri Stüdyosu",
+                    desc: "Kırmızı, Yeşil ve Mavi ışık huzmelerinin şiddetini değiştirerek ikincil renkleri (Sarı, Cyan, Magenta, Beyaz) ve prizma tayfını keşfet.",
+                    mission: "Üç ana ışık rengini de %100 açarak merkezde saf BEYAZ IŞIK oluştur!"
+                }
+            ]
+        },
+        cell: {
+            icon: "🧬",
+            chainName: "Hücre Bölünmesi & Üreme Biyolojisi",
+            color: "purple",
+            stages: [
+                {
+                    id: "sim_mitosis_meiosis",
+                    level: 1,
+                    title: "İnteraktif Mitoz ve Mayoz Bölünme Simülatörü",
+                    desc: "Bölünme tipini (Mitoz / Mayoz) ve evre kaydırıcısını kontrol ederek kromozom hareketlerini ve krossing-over sürecini adım adım izle.",
+                    mission: "Hem Mitoz hem de Mayoz bölünme döngüsünü %100 tamamla!"
+                },
+                {
+                    id: "sim_reproduction",
+                    level: 2,
+                    title: "Canlılarda Üreme & Genetik Çeşitlilik Simülatörü",
+                    desc: "Eşeysiz üreme, kendi kendini dölleyen hermafroditlik ve eşeyli üreme (denizatı vb.) stratejilerinin 10 nesil boyunca genetik çeşitlilik ve salgın direncine etkisini gözlemle.",
+                    mission: "Eşeyli üreme senaryosunu çalıştırıp genetik çeşitlilik oranını %90 üzerine çıkar!"
+                }
+            ]
+        },
+        climate: {
+            icon: "🌱",
+            chainName: "Küresel İklim & Ekosistem Simülatörü",
+            color: "emerald",
+            stages: [
+                {
+                    id: "sim_carbon_cycle",
+                    level: 1,
+                    title: "Küresel Karbon Döngüsü & Sera Etkisi Simülatörü",
+                    desc: "Orman örtüsü, fosil yakıt kullanımı ve okyanus emilimini değiştirerek atmosferik CO₂ (ppm) ve küresel sıcaklık artışını canlı incele.",
+                    mission: "Atmosferik CO₂ seviyesini 350 ppm altına düşürerek iklimi dengele!"
+                },
+                {
+                    id: "sim_food_pyramid",
+                    level: 2,
+                    title: "Biyoçeşitlilik & Besin Piramidi Dinamikleri",
+                    desc: "Üretici bitkiler, otçul tüketiciler ve etçil avcılar arasındaki enerji aktarımını (%10 kuralı) ve popülasyon dengesini simüle et.",
+                    mission: "3 basamağı da dengede tutarak ekosistem kararlılık skorunu %95'e ulaştır!"
+                }
+            ]
+        }
+    };
+
+    let activeSimCleanup = null;
+
+    function renderSimCards() {
+        const grid = document.getElementById('sims-grid');
+        grid.innerHTML = '';
+
+        Object.entries(SIM_CHAINS).forEach(([chainKey, chain]) => {
+            const stageIdx = Math.min(appState.simProgress[chainKey] || 0, chain.stages.length - 1);
+            const stage = chain.stages[stageIdx];
+
+            const card = document.createElement('div');
+            card.className = `glass-panel rounded-3xl p-6 border border-cyan-500/30 hover:border-cyan-400 flex flex-col justify-between transition hover:-translate-y-1`;
+
+            card.innerHTML = `
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <span class="text-3xl">${chain.icon}</span>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold ${stage.level === 2 ? 'bg-purple-500/20 text-purple-300 border border-purple-400/40' : 'bg-cyan-500/20 text-cyan-300'}">
+                            ${stage.level === 2 ? '🚀 GELİŞMİŞ SİMÜLASYON (2/2)' : 'SİMÜLASYON 1 / 2'}
+                        </span>
+                    </div>
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">${chain.chainName}</p>
+                    <h3 class="text-xl font-bold text-white mt-1 mb-2">${stage.title}</h3>
+                    <p class="text-sm text-slate-300 leading-relaxed mb-4">${stage.desc}</p>
+                </div>
+
+                <div class="pt-4 border-t border-slate-800/80 flex items-center justify-between gap-3">
+                    <span class="text-xs font-bold text-amber-400">Tamamlama: +10 Puan</span>
+                    <button onclick="launchSim('${chainKey}', ${stageIdx})" class="btn-glow px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-bold">
+                        Laboratuvarı Aç 🔬
+                    </button>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    function closeSimArena() {
+        if (activeSimCleanup) {
+            activeSimCleanup();
+            activeSimCleanup = null;
+        }
+        document.getElementById('active-sim-arena').classList.add('hidden');
+        document.getElementById('arena-sim-body').innerHTML = '';
+    }
+
+    function completeSimStage(chainKey, stageIdx) {
+        const chain = SIM_CHAINS[chainKey];
+        const stage = chain.stages[stageIdx];
+        addPoints(10, `${stage.title} tamamlandı!`);
+
+        const currentProg = appState.simProgress[chainKey] || 0;
+        if (currentProg === stageIdx && stageIdx + 1 < chain.stages.length) {
+            appState.simProgress[chainKey] = stageIdx + 1;
+            saveState();
+            const nextStage = chain.stages[stageIdx + 1];
+            showToast(`🔬 Harika! Yeni simülasyon aktifleşti: "${nextStage.title}"`, 'info');
+        } else if (currentProg === stageIdx) {
+            appState.simProgress[chainKey] = chain.stages.length;
+            saveState();
+        }
+
+        renderSimCards();
+        closeSimArena();
+    }
+
+    function launchSim(chainKey, stageIdx) {
+        closeSimArena();
+        const chain = SIM_CHAINS[chainKey];
+        const stage = chain.stages[stageIdx];
+
+        const arena = document.getElementById('active-sim-arena');
+        arena.classList.remove('hidden');
+        document.getElementById('arena-sim-badge').textContent = `Simülasyon ${stage.level} • ${chain.chainName}`;
+        document.getElementById('arena-sim-title').textContent = stage.title;
+        document.getElementById('arena-sim-desc').textContent = stage.desc;
+        document.getElementById('arena-sim-mission').textContent = stage.mission;
+        arena.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+        const body = document.getElementById('arena-sim-body');
+
+        if (stage.id === 'sim_refraction') initSimRefraction(body, chainKey, stageIdx);
+        else if (stage.id === 'sim_rgb_prism') initSimRGBPrism(body, chainKey, stageIdx);
+        else if (stage.id === 'sim_mitosis_meiosis') initSimCellDivision(body, chainKey, stageIdx);
+        else if (stage.id === 'sim_reproduction') initSimReproduction(body, chainKey, stageIdx);
+        else if (stage.id === 'sim_carbon_cycle') initSimCarbonCycle(body, chainKey, stageIdx);
+        else if (stage.id === 'sim_food_pyramid') initSimFoodPyramid(body, chainKey, stageIdx);
+    }
+
+    // --- SİMÜLASYON 1A: IŞIĞIN KIRILMASI VE YANSIMASI (SNELL YASASI) ---
+    function initSimRefraction(container, chainKey, stageIdx) {
+        container.innerHTML = `
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
+                <div class="lg:col-span-2 rounded-2xl overflow-hidden border border-cyan-500/30 bg-slate-950 h-[330px]">
+                    <canvas id="ref-canvas" class="w-full h-full block"></canvas>
+                </div>
+                <div class="space-y-4 bg-slate-900/90 p-5 rounded-2xl border border-slate-800">
+                    <div>
+                        <label class="text-xs font-bold text-cyan-300 flex justify-between">
+                            <span>GELME AÇISI (θ₁)</span>
+                            <span id="ref-angle-val">40°</span>
+                        </label>
+                        <input id="ref-angle" type="range" min="10" max="75" value="40" class="w-full accent-cyan-400 mt-1">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-cyan-300 block mb-1">ALT ORTAM KIRILMA İNDİSİ (n₂)</label>
+                        <select id="ref-medium" class="w-full p-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white">
+                            <option value="1.33">Su (n = 1.33)</option>
+                            <option value="1.52">Cam (n = 1.52)</option>
+                            <option value="2.42">Elmas (n = 2.42)</option>
+                        </select>
+                    </div>
+                    <div id="ref-telemetry" class="p-3 rounded-xl bg-slate-950 text-xs font-mono text-slate-300 space-y-1">
+                        <div>Yansıma Açısı: 40.0°</div>
+                        <div>Kırılma Açısı: 28.9°</div>
+                    </div>
+                    <button id="ref-claim-btn" disabled onclick="completeSimStage('${chainKey}', ${stageIdx})" class="w-full py-3 rounded-xl bg-slate-800 text-slate-500 font-bold text-sm transition">
+                        🎯 Hedef Sensörü Vur (+10 Puan)
+                    </button>
+                </div>
+            </div>
+        `;
+
+        const canvas = document.getElementById('ref-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+
+        const angleInput = document.getElementById('ref-angle');
+        const medInput = document.getElementById('ref-medium');
+
+        function draw() {
+            const w = canvas.width, h = canvas.height;
+            const cx = w / 2, cy = h / 2;
+            const theta1Deg = parseFloat(angleInput.value);
+            const n1 = 1.0; // Hava
+            const n2 = parseFloat(medInput.value);
+
+            document.getElementById('ref-angle-val').textContent = `${theta1Deg}°`;
+
+            const theta1 = theta1Deg * Math.PI / 180;
+            const sinTheta2 = (n1 / n2) * Math.sin(theta1);
+            const theta2 = Math.asin(Math.min(1, sinTheta2));
+            const theta2Deg = (theta2 * 180 / Math.PI).toFixed(1);
+
+            ctx.clearRect(0, 0, w, h);
+            // Üst ortam: Hava
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, w, cy);
+            // Alt ortam: Su/Cam/Elmas
+            ctx.fillStyle = n2 > 2 ? 'rgba(168, 85, 247, 0.22)' : n2 > 1.4 ? 'rgba(56, 189, 248, 0.25)' : 'rgba(6, 182, 212, 0.22)';
+            ctx.fillRect(0, cy, w, cy);
+
+            // Normal çizgisi
+            ctx.setLineDash([5, 5]);
+            ctx.strokeStyle = '#64748b';
+            ctx.beginPath();
+            ctx.moveTo(cx, 15);
+            ctx.lineTo(cx, h - 15);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Hedef Sensör (Alt sağda belirli konumda)
+            const targetX = cx + 115;
+            const targetY = h - 25;
+            ctx.fillStyle = '#10b981';
+            ctx.beginPath();
+            ctx.arc(targetX, targetY, 13, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 10px sans-serif';
+            ctx.fillText('HEDEF', targetX - 16, targetY - 17);
+
+            // Gelen Lazer Işını
+            const len = 170;
+            const startX = cx - Math.sin(theta1) * len;
+            const startY = cy - Math.cos(theta1) * len;
+
+            ctx.strokeStyle = '#f43f5e';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
+            ctx.lineTo(cx, cy);
+            ctx.stroke();
+
+            // Yansıyan Işın (Yarı saydam)
+            const refX = cx + Math.sin(theta1) * len;
+            const refY = cy - Math.cos(theta1) * len;
+            ctx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(refX, refY);
+            ctx.stroke();
+
+            // Kırılan Işın
+            const rayLen2 = (h - cy - 25) / Math.cos(theta2);
+            const endX = cx + Math.sin(theta2) * rayLen2;
+            const endY = cy + Math.cos(theta2) * rayLen2;
+
+            ctx.strokeStyle = '#fb7185';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(endX, endY);
+            ctx.stroke();
+
+            document.getElementById('ref-telemetry').innerHTML = `
+                <div>Yansıma Açısı: ${theta1Deg.toFixed(1)}°</div>
+                <div>Kırılma Açısı (θ₂): ${theta2Deg}°</div>
+            `;
+
+            const hit = Math.abs(endX - targetX) < 18;
+            const btn = document.getElementById('ref-claim-btn');
+            if (hit) {
+                btn.disabled = false;
+                btn.className = 'btn-glow w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition';
+                btn.textContent = '✅ Hedef Vuruldu! +10 Puan Al & İlerle';
+            } else {
+                btn.disabled = true;
+                btn.className = 'w-full py-3 rounded-xl bg-slate-800 text-slate-400 font-bold text-sm';
+                btn.textContent = '🎯 Hedef Sensörü Lazerle Vur';
+            }
+        }
+
+        angleInput.addEventListener('input', draw);
+        medInput.addEventListener('change', draw);
+        draw();
+    }
+
+    // --- SİMÜLASYON 1B (YENİ GELEN): PRİZMA & RGB IŞIK BİRLEŞİMLERİ STÜDYOSU ---
+    function initSimRGBPrism(container, chainKey, stageIdx) {
+        container.innerHTML = `
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
+                <div class="lg:col-span-2 rounded-2xl overflow-hidden border border-purple-500/30 bg-black h-[330px] flex items-center justify-center">
+                    <canvas id="rgb-canvas" class="w-full h-full block"></canvas>
+                </div>
+                <div class="space-y-4 bg-slate-900/90 p-5 rounded-2xl border border-slate-800">
+                    <div>
+                        <label class="text-xs font-bold text-rose-400 flex justify-between"><span>KIRMIZI (R) IŞIK</span><span id="r-val">%50</span></label>
+                        <input id="r-slider" type="range" min="0" max="100" value="50" class="w-full accent-rose-500">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-emerald-400 flex justify-between"><span>YEŞİL (G) IŞIK</span><span id="g-val">%50</span></label>
+                        <input id="g-slider" type="range" min="0" max="100" value="50" class="w-full accent-emerald-500">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-sky-400 flex justify-between"><span>MAVİ (B) IŞIK</span><span id="b-val">%0</span></label>
+                        <input id="b-slider" type="range" min="0" max="100" value="0" class="w-full accent-sky-500">
+                    </div>
+                    <div id="rgb-result-label" class="p-3 rounded-xl bg-slate-950 text-center text-xs font-bold text-amber-300">
+                        Oluşan Karışım: Sarı Tonu
+                    </div>
+                    <button id="rgb-claim-btn" disabled onclick="completeSimStage('${chainKey}', ${stageIdx})" class="w-full py-3 rounded-xl bg-slate-800 text-slate-500 font-bold text-sm">
+                        💡 R, G, B Işıklarını %100 Yap
+                    </button>
+                </div>
+            </div>
+        `;
+
+        const canvas = document.getElementById('rgb-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+
+        const rS = document.getElementById('r-slider');
+        const gS = document.getElementById('g-slider');
+        const bS = document.getElementById('b-slider');
+
+        function renderRGB() {
+            const r = Math.round(rS.value * 2.55);
+            const g = Math.round(gS.value * 2.55);
+            const b = Math.round(bS.value * 2.55);
+            document.getElementById('r-val').textContent = `%${rS.value}`;
+            document.getElementById('g-val').textContent = `%${gS.value}`;
+            document.getElementById('b-val').textContent = `%${bS.value}`;
+
+            const w = canvas.width, h = canvas.height;
+            const cx = w / 2, cy = h / 2;
+
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.fillStyle = '#030712';
+            ctx.fillRect(0, 0, w, h);
+
+            // Toplamsal ışık birleşimi (Screen / Lighter)
+            ctx.globalCompositeOperation = 'lighter';
+
+            ctx.fillStyle = `rgb(${r}, 0, 0)`;
+            ctx.beginPath();
+            ctx.arc(cx, cy - 36, 72, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = `rgb(0, ${g}, 0)`;
+            ctx.beginPath();
+            ctx.arc(cx - 42, cy + 32, 72, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = `rgb(0, 0, ${b})`;
+            ctx.beginPath();
+            ctx.arc(cx + 42, cy + 32, 72, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.globalCompositeOperation = 'source-over';
+
+            const isWhite = rS.value == 100 && gS.value == 100 && bS.value == 100;
+            document.getElementById('rgb-result-label').textContent = isWhite 
+                ? '✨ SAF BEYAZ IŞIK OLUŞTU!' 
+                : `Merkez Bileşimi: RGB(${r}, ${g}, ${b})`;
+
+            const btn = document.getElementById('rgb-claim-btn');
+            if (isWhite) {
+                btn.disabled = false;
+                btn.className = 'btn-glow w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm';
+                btn.textContent = '✅ Görev Tamam! +10 Puan Al';
+            }
+        }
+
+        [rS, gS, bS].forEach(el => el.addEventListener('input', renderRGB));
+        renderRGB();
+    }
+
+    // --- SİMÜLASYON 2A: İNTERAKTİF MİTOZ & MAYOZ SİMÜLATÖRÜ ---
+    function initSimCellDivision(container, chainKey, stageIdx) {
+        let mode = 'mitosis';
+        let step = 0;
+        let testedMitosis = false;
+        let testedMeiosis = false;
+
+        const stagesText = {
+            mitosis: [
+                "1. İnterfaz: DNA eşlenir ve kromatin iplikler hazırlanır (2n).",
+                "2. Profaz & Metafaz: Kromozomlar belirginleşir ve ekvator düzleminde tek sıra dizilir.",
+                "3. Anafaz: Kardeş kromatitler zıt kutuplara çekilir.",
+                "4. Telofaz & Sitokinez: Genetik yapısı birebir aynı 2 adet 2n hücre oluştu!"
+            ],
+            meiosis: [
+                "1. Profaz I (Krossing-Over): Homolog kromozomlar sarılır ve parça değişimiyle genetik çeşitlilik oluşur.",
+                "2. Metafaz I & Anafaz I: Homolog kromozomlar ayrılarak kromozom sayısı yarıya (n) iner.",
+                "3. Mayoz II: Kardeş kromatitler birbirinden ayrılır.",
+                "4. Sonuç: Genetik yapısı birbirinden farklı 4 adet n kromozomlu üreme hücresi oluştu!"
+            ]
+        };
+
+        window.setCellSimMode = (m) => { mode = m; step = 0; render(); };
+        window.stepCellSim = (val) => {
+            step = parseInt(val);
+            if (step === 3 && mode === 'mitosis') testedMitosis = true;
+            if (step === 3 && mode === 'meiosis') testedMeiosis = true;
+            render();
+        };
+
+        function render() {
+            const bothDone = testedMitosis && testedMeiosis;
+            container.innerHTML = `
+                <div class="p-6 rounded-2xl bg-slate-900/90 border border-purple-500/30 space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex gap-2">
+                            <button onclick="setCellSimMode('mitosis')" class="px-4 py-2 rounded-xl text-xs font-bold ${mode === 'mitosis' ? 'bg-purple-600 text-white' : 'bg-slate-800 text-slate-300'}">
+                                Mitoz Bölünme (2n → 2n) ${testedMitosis ? '✓' : ''}
+                            </button>
+                            <button onclick="setCellSimMode('meiosis')" class="px-4 py-2 rounded-xl text-xs font-bold ${mode === 'meiosis' ? 'bg-pink-600 text-white' : 'bg-slate-800 text-slate-300'}">
+                                Mayoz Bölünme (2n → 4n) ${testedMeiosis ? '✓' : ''}
+                            </button>
+                        </div>
+                        <button ${bothDone ? '' : 'disabled'} onclick="completeSimStage('${chainKey}', ${stageIdx})" class="px-5 py-2.5 rounded-xl font-bold text-xs ${bothDone ? 'btn-glow bg-emerald-600 text-white' : 'bg-slate-800 text-slate-500'}">
+                            ${bothDone ? '✅ İki Bölünme Tamamlandı! +10 Puan Al' : 'İki bölünmeyi de sona (Evre 4) getir'}
+                        </button>
+                    </div>
+
+                    <!-- Hücre Görselleştirme SVG -->
+                    <div class="w-full h-52 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-center overflow-hidden">
+                        <svg viewBox="0 0 400 180" class="w-full h-full max-w-md">
+                            ${step < 3 ? `
+                                <ellipse cx="200" cy="90" rx="${85 + step * 18}" ry="${72 - step * 6}" fill="rgba(168,85,247,0.18)" stroke="#a855f7" stroke-width="3"/>
+                                <circle cx="${185 - step * 22}" cy="80" r="8" fill="#38bdf8"/>
+                                <circle cx="${215 + step * 22}" cy="80" r="8" fill="${mode === 'meiosis' ? '#f472b6' : '#38bdf8'}"/>
+                                <circle cx="${185 - step * 22}" cy="105" r="8" fill="#fbbf24"/>
+                                <circle cx="${215 + step * 22}" cy="105" r="8" fill="${mode === 'meiosis' ? '#4ade80' : '#fbbf24'}"/>
+                            ` : mode === 'mitosis' ? `
+                                <circle cx="135" cy="90" r="55" fill="rgba(56,189,248,0.2)" stroke="#38bdf8" stroke-width="3"/>
+                                <circle cx="265" cy="90" r="55" fill="rgba(56,189,248,0.2)" stroke="#38bdf8" stroke-width="3"/>
+                                <text x="135" y="95" fill="#fff" font-size="14" font-weight="bold" text-anchor="middle">2n Hücre</text>
+                                <text x="265" y="95" fill="#fff" font-size="14" font-weight="bold" text-anchor="middle">2n Hücre</text>
+                            ` : `
+                                <circle cx="70" cy="90" r="38" fill="rgba(244,114,182,0.2)" stroke="#f472b6" stroke-width="2.5"/>
+                                <circle cx="156" cy="90" r="38" fill="rgba(74,222,128,0.2)" stroke="#4ade80" stroke-width="2.5"/>
+                                <circle cx="244" cy="90" r="38" fill="rgba(56,189,248,0.2)" stroke="#38bdf8" stroke-width="2.5"/>
+                                <circle cx="330" cy="90" r="38" fill="rgba(250,204,21,0.2)" stroke="#facc15" stroke-width="2.5"/>
+                                <text x="70" y="94" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">n (1)</text>
+                                <text x="156" y="94" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">n (2)</text>
+                                <text x="244" y="94" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">n (3)</text>
+                                <text x="330" y="94" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">n (4)</text>
+                            `}
+                        </svg>
+                    </div>
+
+                    <div>
+                        <input type="range" min="0" max="3" value="${step}" oninput="stepCellSim(this.value)" class="w-full accent-purple-500">
+                        <p class="text-sm font-semibold text-purple-200 mt-2">${stagesText[mode][step]}</p>
+                    </div>
+                </div>
+            `;
+        }
+        render();
+    }
+
+    // --- SİMÜLASYON 2B (YENİ GELEN): CANLILARDA ÜREME & GENETİK ÇEŞİTLİLİK ---
+    function initSimReproduction(container, chainKey, stageIdx) {
+        let repType = 'hermaphrodite';
+
+        const data = {
+            asexual: { title: "Eşeysiz Üreme (Klonlama)", diversity: 5, resilience: 15, desc: "Tek atadan mitoz temelli üreme. Çok hızlıdır ama genetik çeşitlilik neredeyse sıfırdır; yeni bir hastalık tüm popülasyonu etkileyebilir." },
+            hermaphrodite: { title: "Kendi Kendini Dölleyen Hermafroditlik", diversity: 28, resilience: 40, desc: "İki üreme organı da aynı bireydedir. Eş bulma sorunu yoktur ancak kendi kendini dölleme sonucu tür içi kalıtsal çeşitlilik oldukça sınırlı kalır." },
+            sexual: { title: "Eşeyli Üreme (Örn: Denizatı & Memeliler)", diversity: 96, resilience: 94, desc: "Mayoz bölünme (krossing-over) ve farklı iki bireyin gametlerinin birleşmesi sayesinde tür içi genetik çeşitlilik ve değişen ortama uyum maksimumdur!" }
+        };
+
+        window.selectRepType = (t) => { repType = t; render(); };
+
+        function render() {
+            const info = data[repType];
+            const canComplete = info.diversity >= 90;
+            container.innerHTML = `
+                <div class="p-6 rounded-2xl bg-slate-900/90 border border-pink-500/30 space-y-5">
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="selectRepType('asexual')" class="px-4 py-2 rounded-xl text-xs font-bold ${repType === 'asexual' ? 'bg-amber-600 text-white' : 'bg-slate-800 text-slate-300'}">Eşeysiz Üreme</button>
+                        <button onclick="selectRepType('hermaphrodite')" class="px-4 py-2 rounded-xl text-xs font-bold ${repType === 'hermaphrodite' ? 'bg-purple-600 text-white' : 'bg-slate-800 text-slate-300'}">Kendi Kendini Dölleme</button>
+                        <button onclick="selectRepType('sexual')" class="px-4 py-2 rounded-xl text-xs font-bold ${repType === 'sexual' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300'}">Eşeyli Üreme (Denizatı)</button>
+                    </div>
+
+                    <div class="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-4">
+                        <h4 class="text-lg font-bold text-white">${info.title}</h4>
+                        <p class="text-sm text-slate-300">${info.desc}</p>
+                        <div class="space-y-2">
+                            <div>
+                                <div class="flex justify-between text-xs font-bold mb-1"><span>Tür İçi Genetik Çeşitlilik</span><span class="text-cyan-400">%${info.diversity}</span></div>
+                                <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-cyan-500 transition-all" style="width:${info.diversity}%"></div></div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs font-bold mb-1"><span>Salgın ve İklim Değişikliğine Uyum Gücü</span><span class="text-emerald-400">%${info.resilience}</span></div>
+                                <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-emerald-500 transition-all" style="width:${info.resilience}%"></div></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button ${canComplete ? '' : 'disabled'} onclick="completeSimStage('${chainKey}', ${stageIdx})" class="w-full py-3 rounded-xl font-bold text-sm ${canComplete ? 'btn-glow bg-emerald-600 text-white' : 'bg-slate-800 text-slate-500'}">
+                        ${canComplete ? '✅ %90+ Genetik Çeşitlilik Sağlandı! +10 Puan Al' : 'Genetik çeşitliliği %90 üzerine çıkaran üreme türünü seç'}
+                    </button>
+                </div>
+            `;
+        }
+        render();
+    }
+
+    // --- SİMÜLASYON 3A: KÜRESEL KARBON DÖNGÜSÜ & SERA ETKİSİ ---
+    function initSimCarbonCycle(container, chainKey, stageIdx) {
+        let forest = 40;
+        let industry = 75;
+
+        window.updateCarbonSim = () => {
+            forest = parseInt(document.getElementById('sim-forest').value);
+            industry = parseInt(document.getElementById('sim-ind').value);
+            renderValues();
+        };
+
+        function renderValues() {
+            const co2 = Math.round(280 + industry * 2.4 - forest * 1.6);
+            const tempDelta = ((co2 - 280) * 0.011).toFixed(2);
+            document.getElementById('sim-forest-lbl').textContent = `%${forest}`;
+            document.getElementById('sim-ind-lbl').textContent = `%${industry}`;
+            document.getElementById('sim-co2-out').textContent = `${co2} ppm`;
+            document.getElementById('sim-temp-out').textContent = `+${tempDelta} °C`;
+
+            const btn = document.getElementById('sim-co2-btn');
+            if (co2 < 350) {
+                btn.disabled = false;
+                btn.className = 'btn-glow w-full py-3 rounded-xl bg-emerald-600 text-white font-bold text-sm';
+                btn.textContent = '✅ İklim Dengelendi (<350 ppm)! +10 Puan Al';
+            } else {
+                btn.disabled = true;
+                btn.className = 'w-full py-3 rounded-xl bg-slate-800 text-slate-500 font-bold text-sm';
+                btn.textContent = 'CO₂ Seviyesini 350 ppm Altına Düşür';
+            }
+        }
+
+        container.innerHTML = `
+            <div class="p-6 rounded-2xl bg-slate-900/90 border border-emerald-500/30 space-y-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+                        <label class="text-xs font-bold text-emerald-400 flex justify-between"><span>KÜRESEL ORMAN ÖRTÜSÜ</span><span id="sim-forest-lbl">%40</span></label>
+                        <input id="sim-forest" type="range" min="10" max="100" value="40" oninput="updateCarbonSim()" class="w-full accent-emerald-500 mt-2">
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+                        <label class="text-xs font-bold text-rose-400 flex justify-between"><span>FOSİL YAKIT & SANAYİ EMİSYONU</span><span id="sim-ind-lbl">%75</span></label>
+                        <input id="sim-ind" type="range" min="5" max="100" value="75" oninput="updateCarbonSim()" class="w-full accent-rose-500 mt-2">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4 text-center">
+                    <div class="p-4 rounded-2xl bg-slate-950 border border-cyan-500/30">
+                        <span class="text-xs text-slate-400 block">ATMOSFERİK CO₂ YOĞUNLUĞU</span>
+                        <span id="sim-co2-out" class="text-2xl font-extrabold text-cyan-300">396 ppm</span>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-950 border border-amber-500/30">
+                        <span class="text-xs text-slate-400 block">KÜRESEL SICAKLIK ARTIŞI</span>
+                        <span id="sim-temp-out" class="text-2xl font-extrabold text-amber-300">+1.28 °C</span>
+                    </div>
+                </div>
+                <button id="sim-co2-btn" disabled onclick="completeSimStage('${chainKey}', ${stageIdx})" class="w-full py-3 rounded-xl bg-slate-800 text-slate-500 font-bold text-sm">
+                    CO₂ Seviyesini 350 ppm Altına Düşür
+                </button>
+            </div>
+        `;
+        renderValues();
+    }
+
+    // --- SİMÜLASYON 3B (YENİ GELEN): BİYOÇEŞİTLİLİK & BESİN PİRAMİDİ ---
+    function initSimFoodPyramid(container, chainKey, stageIdx) {
+        window.updatePyramid = () => {
+            const p = parseInt(document.getElementById('pyr-prod').value);
+            const h = parseInt(document.getElementById('pyr-herb').value);
+            const c = parseInt(document.getElementById('pyr-carn').value);
+
+            document.getElementById('pyr-p-v').textContent = `${p} Birim`;
+            document.getElementById('pyr-h-v').textContent = `${h} Birim`;
+            document.getElementById('pyr-c-v').textContent = `${c} Birim`;
+
+            // İdeal ekolojik piramit: Üretici > Otçul > Etçil
+            const isBalanced = p >= 70 && h >= 30 && h <= p * 0.6 && c >= 10 && c <= h * 0.5;
+            const stability = isBalanced ? 98 : Math.max(25, 100 - Math.abs(p - 80) - Math.abs(h - 40));
+            document.getElementById('pyr-stab').textContent = `%${stability}`;
+
+            const btn = document.getElementById('pyr-btn');
+            if (stability >= 95) {
+                btn.disabled = false;
+                btn.className = 'btn-glow w-full py-3 rounded-xl bg-emerald-600 text-white font-bold text-sm';
+                btn.textContent = '✅ Besin Piramidi Dengede (%95+)! +10 Puan Al';
+            } else {
+                btn.disabled = true;
+                btn.className = 'w-full py-3 rounded-xl bg-slate-800 text-slate-500 font-bold text-sm';
+                btn.textContent = 'Üretici > Otçul > Etçil Dengesini Kur (%95+)';
+            }
+        };
+
+        container.innerHTML = `
+            <div class="p-6 rounded-2xl bg-slate-900/90 border border-emerald-500/30 space-y-4">
+                <div class="space-y-3">
+                    <div>
+                        <label class="text-xs font-bold text-emerald-400 flex justify-between"><span>🌱 ÜRETİCİLER (Bitkiler & Fitoplankton)</span><span id="pyr-p-v">50 Birim</span></label>
+                        <input id="pyr-prod" type="range" min="10" max="100" value="50" oninput="updatePyramid()" class="w-full accent-emerald-500">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-amber-400 flex justify-between"><span>🐇 BİRİNCİL TÜKETİCİLER (Otçullar)</span><span id="pyr-h-v">60 Birim</span></label>
+                        <input id="pyr-herb" type="range" min="5" max="90" value="60" oninput="updatePyramid()" class="w-full accent-amber-500">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-rose-400 flex justify-between"><span>🦅 İKİNCİL TÜKETİCİLER (Etçiller)</span><span id="pyr-c-v">45 Birim</span></label>
+                        <input id="pyr-carn" type="range" min="2" max="70" value="45" oninput="updatePyramid()" class="w-full accent-rose-500">
+                    </div>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-950 text-center border border-slate-800">
+                    <span class="text-xs text-slate-400 block">EKOSİSTEM KARARLILIK SKORU (Hedef: %95+)</span>
+                    <span id="pyr-stab" class="text-2xl font-extrabold text-cyan-400">%50</span>
+                </div>
+                <button id="pyr-btn" disabled onclick="completeSimStage('${chainKey}', ${stageIdx})" class="w-full py-3 rounded-xl bg-slate-800 text-slate-500 font-bold text-sm">
+                    Üretici > Otçul > Etçil Dengesini Kur (%95+)
+                </button>
+            </div>
+        `;
+        updatePyramid();
+    }
+
+    /**
+     * ============================================================================
+     * GENEL UI GÜNCELLEME VE SEKME YÖNETİMİ
+     * ============================================================================
+     */
+    function switchTab(tabName) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+        document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.className = 'tab-btn flex-1 min-w-[140px] py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition text-slate-400 hover:text-white hover:bg-slate-800/60';
+        });
+        document.getElementById(`tab-btn-${tabName}`).className = 'tab-btn flex-1 min-w-[140px] py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition bg-emerald-600 text-white shadow-lg shadow-emerald-600/25';
+
+        if (tabName === 'avatars') renderAvatarGallery();
+    }
+
+    function resetChains(type) {
+        if (type === 'games') {
+            appState.gameProgress = { microplastic: 0, carbon: 0, biodiversity: 0 };
+            closeGameArena();
+            renderGameCards();
+            showToast('Oyun zincirleri 1. aşamaya sıfırlandı.', 'info');
+        } else {
+            appState.simProgress = { light: 0, cell: 0, climate: 0 };
+            closeSimArena();
+            renderSimCards();
+            showToast('Simülasyon zincirleri 1. aşamaya sıfırlandı.', 'info');
+        }
+        saveState();
+    }
+
+    function updateHeaderUI() {
+        document.getElementById('user-points').textContent = appState.points;
+        document.getElementById('unlocked-avatar-count').textContent = appState.unlockedAvatars.length;
+        document.getElementById('lootbox-status-text').textContent = 
+            `Koleksiyon Durumu: ${appState.unlockedAvatars.length} / 150 Avatar Açıldı`;
+        document.getElementById('sound-icon').textContent = appState.soundEnabled ? '🔊' : '🔇';
+
+        const activeAv = AVATAR_CATALOG[appState.selectedAvatarId - 1] || AVATAR_CATALOG[0];
+        document.getElementById('header-avatar-preview').innerHTML = getAvatarSVG(activeAv.id);
+        document.getElementById('active-avatar-name').textContent = activeAv.name;
+    }
+
+    // Uygulama Başlatıcı
+    window.addEventListener('DOMContentLoaded', () => {
+        init150Avatars();
+        loadState();
+        updateHeaderUI();
+        updateHourlyFactUI();
+        startHourlyWatcher();
+        renderGameCards();
+        renderSimCards();
+        renderAvatarGallery();
+    });
+    </script>
+</body>
+</html>
